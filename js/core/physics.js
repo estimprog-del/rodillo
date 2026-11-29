@@ -144,6 +144,39 @@ export function calculateVirtualSpeed(power, slope, userWeight = 75.0) {
 }
 
 /**
+ * Calcula la velocidad terminal (km/h) en un descenso por gravedad (freewheeling).
+ * Resuelve el equilibrio aerodinámico + rodadura + gravedad con potencia = 0.
+ * Devuelve 0 si la pendiente no es descendente o no hay fuerza neta a favor.
+ *
+ * @param {number} slope - Pendiente en porcentaje (negativo en descenso).
+ * @param {number} [userWeight=75.0] - Peso del ciclista en kg.
+ * @returns {number} Velocidad terminal estimada en km/h.
+ */
+export function calculateDescentTerminalSpeed(slope, userWeight = 75.0) {
+  const slopeDecimal = (Number(slope) || 0.0) / 100.0;
+  if (!Number.isFinite(slopeDecimal) || slopeDecimal >= 0) return 0.0;
+
+  const bikeWeight = 10.0;
+  const totalMass = (Number(userWeight) || 75.0) + bikeWeight;
+  const g = 9.81;
+  const Crr = 0.005;
+  const CdA = 0.32;
+  const rho = 1.225;
+
+  // Fuerza neta a favor (por unidad de masa) = -g*(slopeDecimal + Crr)
+  // Equilibrio: 0.5*CdA*rho*v^2 = -totalMass*g*(slopeDecimal + Crr)
+  const netGravityFactor = -(slopeDecimal + Crr); // positivo en descenso
+  if (netGravityFactor <= 0) return 0.0;
+
+  const vSquared = (totalMass * g * netGravityFactor) / (0.5 * CdA * rho);
+  if (!Number.isFinite(vSquared) || vSquared <= 0) return 0.0;
+  const speedMps = Math.sqrt(vSquared);
+  // Tope de seguridad: 80 km/h (22.2 m/s)
+  const speedKph = Math.min(22.2, speedMps) * 3.6;
+  return Number.isFinite(speedKph) ? parseFloat(speedKph.toFixed(1)) : 0.0;
+}
+
+/**
  * Determina la zona de potencia estándar de Coggan (Z1 a Z6) a partir de los vatios y el FTP.
  *
  * @param {number} watts - Potencia actual.

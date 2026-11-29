@@ -54,6 +54,7 @@ import {
   calculateIntensityFactor,
   calculateTSS,
   calculateKilojoulesStep,
+  calculateDescentTerminalSpeed,
 } from "./core/physics.js";
 import {
   loadProfilesGrid,
@@ -1128,8 +1129,13 @@ function onCadenceReceived(cad) {
 
 function onSpeedReceived(speedKph, hasWheelRevolution = speedKph > 0) {
   sensorConnections.onMetricReceived("speed");
+  // Seguimiento de la velocidad real del rodillo (base para el modo hibrido en descenso)
+  state._lastRealSpeed = speedKph;
+  state._lastRealSpeedTime = Date.now();
   state.currentSpeed = speedKph;
   setElText("metrics-speed", speedKph.toFixed(1));
+  const _speedEl = document.getElementById("metrics-speed");
+  if (_speedEl) _speedEl.style.color = "";
 
   const now = Date.now();
   state.lastSpeedUpdateTime = now;
@@ -1274,6 +1280,10 @@ function enterWorkoutScreen() {
   state.powerHistory = [];
   state.hrHistory = [];
   state.speedHistory = [];
+  state._lastRealSpeed = 0;
+  state._lastRealSpeedTime = 0;
+  state._descentSpeedSmoothed = null;
+  state._speedSimulated = false;
   state.elapsedSeconds = 0;
   workoutPowerSamples = [];
   state.totalDistance = 0.0;
@@ -1866,6 +1876,10 @@ async function startSession() {
     state.powerHistory = [];
     state.hrHistory = [];
     state.speedHistory = [];
+    state._lastRealSpeed = 0;
+    state._lastRealSpeedTime = 0;
+    state._descentSpeedSmoothed = null;
+    state._speedSimulated = false;
     state.elevationHistory = [];
     state.totalDistance = 0.0;
     state.totalAscent = 0.0;
@@ -1978,8 +1992,56 @@ function startTimerInterval() {
       setElText("metrics-kj", String(Math.round(kilojuliosAcumulados)));
 
       // 1. Cálculos de velocidad virtual y estado (Modo Ruta)
+      // Modo hibrido: en descenso se simula velocidad por gravedad (freewheeling)
+      // manteniendo la velocidad real del rodillo como base en llano/subida.
       if (state.currentMode === "ROUTE") {
+        const slope = Number(state.currentSlope) || 0;
+        const recentMovement =
+          !!state._lastRealSpeedTime &&
+          now - state._lastRealSpeedTime < 5000;
+        const realSpeed = Number(state._lastRealSpeed) || 0;
+        let simulated = false;
+
+        if (slope < -2 && recentMovement) {
+          const terminal = calculateDescentTerminalSpeed(
+            slope,
+            state.currentUser?.weight || 75,
+          );
+          if (terminal > 0) {
+            const target = Math.max(realSpeed, terminal);
+            if (!Number.isFinite(state._descentSpeedSmoothed)) {
+              state._descentSpeedSmoothed = Math.max(realSpeed, 0);
+            }
+            // Suavizado para evitar saltos bruscos (sensacion de aceleracion)
+            state._descentSpeedSmoothed =
+              state._descentSpeedSmoothed +
+              (target - state._descentSpeedSmoothed) * 0.25;
+            if (state._descentSpeedSmoothed > target) {
+              state._descentSpeedSmoothed = target;
+            }
+            state.currentSpeed = state._descentSpeedSmoothed;
+            simulated = true;
+            // Evitar auto-pause mientras se simula movimiento en descenso
+            state.lastWheelRevolutionTime = now;
+            state.lastMovementTime = now;
+          }
+        } else {
+          // Fuera de descenso: usar velocidad real y resetear suavizado
+          state._descentSpeedSmoothed = null;
+          if (recentMovement) {
+            state.currentSpeed = realSpeed;
+          }
+        }
+        state._speedSimulated = simulated;
+
         setElText("metrics-speed", state.currentSpeed.toFixed(1));
+        const speedEl = document.getElementById("metrics-speed");
+        if (speedEl) {
+          speedEl.style.color = simulated ? "#06b6d4" : "";
+          speedEl.title = simulated
+            ? "Velocidad simulada en descenso (freewheeling)"
+            : "";
+        }
 
         if (!state.isPaused && state.currentSpeed > 0) {
           state.speedHistory.push(state.currentSpeed);
@@ -1992,7 +2054,11 @@ function startTimerInterval() {
           now - state.lastWheelRevolutionTime >= WHEEL_INACTIVITY_TIMEOUT_MS
         ) {
           state.currentSpeed = 0;
+          state._descentSpeedSmoothed = null;
+          state._speedSimulated = false;
           setElText("metrics-speed", "0.0");
+          const speedEl2 = document.getElementById("metrics-speed");
+          if (speedEl2) speedEl2.style.color = "";
           if (!state.isPaused && !state.isAutoPaused) {
             state.isAutoPaused = true;
             pauseTimer();
