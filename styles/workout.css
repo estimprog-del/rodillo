@@ -369,7 +369,9 @@
     }
 
     .workout-viewport .hud-route-side-stack > .hud-bottom-left {
-        height: 155px !important;
+        min-height: 155px !important;
+        max-height: 195px !important;
+        overflow: hidden !important;
         padding: 8px 10px;
     }
 
@@ -878,7 +880,7 @@
 .progress-item {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 5px;
+    margin-bottom: 3px;
     font-size: calc(9px * var(--workout-text-multiplier));
     color: #fff;
 }
@@ -1881,7 +1883,9 @@
     border-radius: 12px;
     padding: 10px 16px;
     width: min(210px, calc(50vw - 24px));
-    height: 180px;
+    min-height: 180px;
+    max-height: 230px;
+    overflow: hidden;
     backdrop-filter: blur(10px);
     pointer-events: auto;
     display: flex;
@@ -1916,7 +1920,9 @@
 }
 
 .workout-viewport .hud-route-side-stack > .route-overview-card {
-    height: 170px;
+    min-height: 170px;
+    max-height: 200px;
+    overflow: hidden;
     padding: 8px 12px;
 }
 
