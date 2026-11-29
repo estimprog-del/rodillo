@@ -1284,6 +1284,7 @@ function enterWorkoutScreen() {
   state._lastRealSpeedTime = 0;
   state._descentSpeedSmoothed = null;
   state._speedSimulated = false;
+  state._descentSimToastShown = false;
   state.elapsedSeconds = 0;
   workoutPowerSamples = [];
   state.totalDistance = 0.0;
@@ -1880,6 +1881,7 @@ async function startSession() {
     state._lastRealSpeedTime = 0;
     state._descentSpeedSmoothed = null;
     state._speedSimulated = false;
+    state._descentSimToastShown = false;
     state.elevationHistory = [];
     state.totalDistance = 0.0;
     state.totalAscent = 0.0;
@@ -2004,7 +2006,9 @@ function startTimerInterval() {
         const recentRealMovement = recentMovement && realSpeed > 1.5;
         let simulated = false;
 
-        if (slope < -2 && recentRealMovement) {
+        const descentThreshold = Number(state.descentSimThreshold);
+        const threshold = Number.isFinite(descentThreshold) ? descentThreshold : -3;
+        if (slope < threshold && recentRealMovement) {
           const terminal = calculateDescentTerminalSpeed(
             slope,
             state.currentUser?.weight || 75,
@@ -2017,7 +2021,7 @@ function startTimerInterval() {
             // Suavizado para evitar saltos bruscos (sensacion de aceleracion)
             state._descentSpeedSmoothed =
               state._descentSpeedSmoothed +
-              (target - state._descentSpeedSmoothed) * 0.25;
+              (target - state._descentSpeedSmoothed) * 0.35;
             if (state._descentSpeedSmoothed > target) {
               state._descentSpeedSmoothed = target;
             }
@@ -2026,6 +2030,14 @@ function startTimerInterval() {
             // Evitar auto-pause mientras se simula movimiento en descenso
             state.lastWheelRevolutionTime = now;
             state.lastMovementTime = now;
+            const badge = document.getElementById("metrics-speed-sim-badge");
+            if (badge) badge.style.display = "inline-block";
+            if (!state._descentSimToastShown) {
+              state._descentSimToastShown = true;
+              if (typeof showToast === "function") {
+                showToast("Velocidad simulada en descenso activada (freewheeling).", "info", 3000);
+              }
+            }
           }
         } else {
           // Fuera de descenso: usar velocidad real y resetear suavizado
@@ -2035,6 +2047,10 @@ function startTimerInterval() {
           }
         }
         state._speedSimulated = simulated;
+        if (!simulated) {
+          const badge = document.getElementById("metrics-speed-sim-badge");
+          if (badge) badge.style.display = "none";
+        }
 
         setElText("metrics-speed", state.currentSpeed.toFixed(1));
         const speedEl = document.getElementById("metrics-speed");
@@ -2058,6 +2074,8 @@ function startTimerInterval() {
           state.currentSpeed = 0;
           state._descentSpeedSmoothed = null;
           state._speedSimulated = false;
+          const badge = document.getElementById("metrics-speed-sim-badge");
+          if (badge) badge.style.display = "none";
           setElText("metrics-speed", "0.0");
           const speedEl2 = document.getElementById("metrics-speed");
           if (speedEl2) speedEl2.style.color = "";

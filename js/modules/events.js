@@ -256,6 +256,7 @@ export function bindEvents(handlers) {
           document.getElementById("setting-initial-virtual-gear").value = state.initialVirtualGear || DEFAULT_VIRTUAL_GEAR;
           document.getElementById("setting-virtual-slope-min").value = state.virtualSlopeMin;
           document.getElementById("setting-virtual-slope-max").value = state.virtualSlopeMax;
+          document.getElementById("setting-descent-sim-threshold").value = state.descentSimThreshold;
           formatBackupStatus(getBackupStatus());
           void populateBackupSessionPicker().catch((error) => {
             console.error("No se pudo cargar la lista de sesiones para backup:", error);
@@ -343,6 +344,10 @@ export function bindEvents(handlers) {
         }
         state.virtualSlopeMin = virtualSlopeMin;
         state.virtualSlopeMax = virtualSlopeMax;
+        const descentSimThreshold = Number(document.getElementById("setting-descent-sim-threshold").value);
+        if (Number.isFinite(descentSimThreshold) && descentSimThreshold <= -1 && descentSimThreshold >= -15) {
+          state.descentSimThreshold = descentSimThreshold;
+        }
         saveStateToLocalStorage();
         if (typeof window.applyWorkoutLayout === "function") {
           window.applyWorkoutLayout();

@@ -96,6 +96,7 @@ export const state = {
   initialVirtualGear: DEFAULT_VIRTUAL_GEAR,
   virtualSlopeMin: -15,
   virtualSlopeMax: 20,
+  descentSimThreshold: -3,
   autoBackupOnSessionEnd: true,
   googleAutoSync: true,
   favoriteRoutes: [],
@@ -138,6 +139,7 @@ export function saveStateToLocalStorage() {
     initialVirtualGear: state.initialVirtualGear,
     virtualSlopeMin: state.virtualSlopeMin,
     virtualSlopeMax: state.virtualSlopeMax,
+    descentSimThreshold: state.descentSimThreshold,
     autoBackupOnSessionEnd: state.autoBackupOnSessionEnd,
     googleAutoSync: state.googleAutoSync,
     favoriteRoutes: state.favoriteRoutes,
@@ -232,6 +234,9 @@ export function loadStateFromLocalStorage() {
     state.virtualSlopeMax = Number.isFinite(Number(parsed.virtualSlopeMax))
       ? Math.max(-15, Math.min(20, Number(parsed.virtualSlopeMax)))
       : 20;
+    state.descentSimThreshold = Number.isFinite(Number(parsed.descentSimThreshold))
+      ? Math.max(-15, Math.min(-1, Number(parsed.descentSimThreshold)))
+      : -3;
     state.autoBackupOnSessionEnd = parsed.autoBackupOnSessionEnd !== false;
     state.googleAutoSync = parsed.googleAutoSync !== false;
     state.favoriteRoutes = Array.isArray(parsed.favoriteRoutes)
