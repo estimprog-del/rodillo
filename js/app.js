@@ -45,6 +45,7 @@ import {
   clampVirtualGear,
   DEFAULT_VIRTUAL_GEAR,
   formatVirtualGear,
+  formatVirtualGearLines,
   getVirtualGearRatio,
 } from "./modules/virtualGears.js";
 import { exportAllData, getBackupStatus } from "./db.js";
@@ -2665,7 +2666,11 @@ function updateRouteSimulation(currentDistKm) {
   }
 
 function updateVirtualGearDisplay() {
-  setElText("metrics-gear", formatVirtualGear(state.virtualGear));
+  const gearLines = formatVirtualGearLines(state.virtualGear);
+  const gearNumEl = document.getElementById("metrics-gear-number");
+  const gearRatioEl = document.getElementById("metrics-gear-ratio");
+  if (gearNumEl) gearNumEl.textContent = gearLines.number;
+  if (gearRatioEl) gearRatioEl.textContent = gearLines.ratio;
 }
 
 function updateVirtualGearVisibility() {

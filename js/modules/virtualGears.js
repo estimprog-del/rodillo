@@ -81,3 +81,11 @@ export function formatVirtualGear(gear) {
   const selectedGear = clampVirtualGear(gear);
   return `Marcha: ${selectedGear} / ${VIRTUAL_GEAR_COUNT} · ${getVirtualGearLabel(selectedGear)}`;
 }
+
+export function formatVirtualGearLines(gear) {
+  const selectedGear = clampVirtualGear(gear);
+  return {
+    number: `Marcha: ${selectedGear} / ${VIRTUAL_GEAR_COUNT}`,
+    ratio: getVirtualGearLabel(selectedGear),
+  };
+}

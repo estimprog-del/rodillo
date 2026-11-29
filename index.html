@@ -834,7 +834,7 @@
                             <button
                                 class="btn-control btn-layout"
                                 id="btn-cycle-layout"
-                                style="width: fit-content; padding: 5px 15px;"
+                                style="display: none; width: fit-content; padding: 5px 15px;"
                                 title="Cambiar diseño de pantalla"
                             >
                                 ▣ Diseño: Auto
@@ -843,9 +843,9 @@
                             <div class="virtual-gear-control glass-card" id="virtual-gear-control">
                                 <button class="btn-control remote-room-open-button" id="btn-open-remote-room" title="Mostrar mando móvil">📱</button>
                                 <button class="btn-control virtual-gear-button" id="btn-gear-down" title="Bajar marcha">− Marcha</button>
-                                <strong id="metrics-gear">
+                                <strong id="metrics-gear" style="display: flex; flex-direction: column; align-items: center; line-height: 1.05; gap: 2px;">
                                     <span id="metrics-gear-number">Marcha: 9 / 14</span>
-                                    <span id="metrics-gear-ratio">50x17</span>
+                                    <span id="metrics-gear-ratio" style="font-size: 0.82em; opacity: 0.85; font-weight: 600;">50x17</span>
                                 </strong>
                                 <button class="btn-control virtual-gear-button" id="btn-gear-up" title="Subir marcha">+ Marcha</button>
                             </div>
