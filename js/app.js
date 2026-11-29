@@ -2000,9 +2000,11 @@ function startTimerInterval() {
           !!state._lastRealSpeedTime &&
           now - state._lastRealSpeedTime < 5000;
         const realSpeed = Number(state._lastRealSpeed) || 0;
+        // No simular descenso si el usuario esta frenado/parado (velocidad real ~0)
+        const recentRealMovement = recentMovement && realSpeed > 1.5;
         let simulated = false;
 
-        if (slope < -2 && recentMovement) {
+        if (slope < -2 && recentRealMovement) {
           const terminal = calculateDescentTerminalSpeed(
             slope,
             state.currentUser?.weight || 75,
@@ -2028,7 +2030,7 @@ function startTimerInterval() {
         } else {
           // Fuera de descenso: usar velocidad real y resetear suavizado
           state._descentSpeedSmoothed = null;
-          if (recentMovement) {
+          if (recentRealMovement) {
             state.currentSpeed = realSpeed;
           }
         }
