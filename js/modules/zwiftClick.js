@@ -130,9 +130,10 @@ function defaultAction(button) {
 }
 
 function handleButtonPress(side, button) {
+  const conn = connections[side];
+  if (!conn) return;
   const now = Date.now();
   if (isDuplicate(button, now)) return;
-  const conn = connections[side];
   // Mapeo configurable (futuro): state.zwiftClickMapping[button] -> action
   const mapping = (state.zwiftClickMapping && state.zwiftClickMapping[button]) || "default";
   if (mapping === "default" || mapping === "gear_up") {
@@ -176,25 +177,36 @@ async function connect(side) {
     const server = await device.gatt.connect();
     conn.server = server;
 
-    // Intentar servicio ride, luego legacy
+    // Obtener servicio (ride o legacy)
     let service = null;
-    let isRide = false;
-    try {
-      service = await server.getPrimaryService(SERVICE_RIDE);
-      isRide = true;
-    } catch (e) {
-      service = await server.getPrimaryService(SERVICE_LEGACY);
-      isRide = false;
+    let serviceUuid = null;
+    for (const su of [SERVICE_RIDE, SERVICE_LEGACY]) {
+      try {
+        service = await server.getPrimaryService(su);
+        serviceUuid = su;
+        break;
+      } catch (e) {}
     }
+    if (!service) throw new Error("No se encontró servicio Zwift (ride/legacy).");
 
-    const asyncUuid = isRide ? CHAR_ASYNC_RIDE : CHAR_ASYNC_LEGACY;
-    const syncRxUuid = isRide ? CHAR_SYNC_RX_RIDE : CHAR_SYNC_RX_LEGACY;
-    const syncTxUuid = isRide ? CHAR_SYNC_TX_RIDE : CHAR_SYNC_TX_LEGACY;
-
-    const asyncChar = await service.getCharacteristic(asyncUuid);
-    const syncRx = await service.getCharacteristic(syncRxUuid);
+    // Listar characteristics y seleccionar por propiedades (no por UUID fijo)
+    const chars = await service.getCharacteristics();
+    console.log("[ZwiftClick] Servicio:", serviceUuid, "chars:", chars.map(c => c.uuid + " props=" + c.properties.value));
+    let asyncChar = null;
+    let syncRx = null;
     let syncTx = null;
-    try { syncTx = await service.getCharacteristic(syncTxUuid); } catch (e) {}
+    for (const c of chars) {
+      const props = c.properties;
+      if (!asyncChar && (props.notify || props.indicate)) asyncChar = c;
+      if (!syncRx && (props.write || props.writeWithoutResponse)) syncRx = c;
+      if (!syncTx && props.indicate) syncTx = c;
+    }
+    // Si solo hay una char writable, usarla para syncRx
+    if (!syncRx && chars.length > 0) syncRx = chars.find(c => c.properties.write || c.properties.writeWithoutResponse) || chars[0];
+    if (!asyncChar && chars.length > 0) asyncChar = chars[0];
+
+    if (!asyncChar) throw new Error("No se encontró characteristic de notificaciones (async).");
+    if (!syncRx) throw new Error("No se encontró characteristic de escritura (sync rx).");
 
     conn.asyncChar = asyncChar;
     conn.syncRx = syncRx;
@@ -234,15 +246,20 @@ async function connect(side) {
     return true;
   } catch (error) {
     console.error(`[ZwiftClick] Error conectando ${side}:`, error);
-    conn.status = "DESCONECTADO";
+    if (conn) { conn.status = "DESCONECTADO"; }
     updateStatus(side, "DESCONECTADO");
-    showToast(`No se pudo conectar Zwift Click ${side}: ${error?.message || error}`, "error");
+    if (error && error.name === "NotFoundError" && String(error.message||"").includes("cancelled")) {
+      showToast(`Conexión cancelada para Zwift Click ${side}.`, "info");
+    } else {
+      showToast(`No se pudo conectar Zwift Click ${side}: ${error?.message || error}`, "error");
+    }
     return false;
   }
 }
 
 function disconnect(side) {
   const conn = connections[side];
+  if (!conn) return;
   if (conn.device && conn.device.gatt && conn.device.gatt.connected) {
     try { conn.device.gatt.disconnect(); } catch (e) {}
   }
@@ -263,6 +280,8 @@ function updateStatus(side, status) {
   if (label) label.textContent = status;
   const btn = document.getElementById(`btn-connect-ZWIFT-${side}`);
   if (btn) btn.textContent = status === "CONECTADO" ? "Desconectar" : "Conectar";
+  const conn = connections[side];
+  if (conn) conn.status = status;
 }
 
 function updateBattery(side, percent) {
