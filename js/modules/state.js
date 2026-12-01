@@ -99,6 +99,7 @@ export const state = {
   descentSimThreshold: -3,
   autoBackupOnSessionEnd: true,
   googleAutoSync: true,
+  zwiftClickMapping: null,
   favoriteRoutes: [],
 };
 
@@ -142,6 +143,7 @@ export function saveStateToLocalStorage() {
     descentSimThreshold: state.descentSimThreshold,
     autoBackupOnSessionEnd: state.autoBackupOnSessionEnd,
     googleAutoSync: state.googleAutoSync,
+    zwiftClickMapping: state.zwiftClickMapping,
     favoriteRoutes: state.favoriteRoutes,
   };
   localStorage.setItem("rodilloint_state", JSON.stringify(persistableState));
@@ -239,6 +241,7 @@ export function loadStateFromLocalStorage() {
       : -3;
     state.autoBackupOnSessionEnd = parsed.autoBackupOnSessionEnd !== false;
     state.googleAutoSync = parsed.googleAutoSync !== false;
+    state.zwiftClickMapping = parsed.zwiftClickMapping || null;
     state.favoriteRoutes = Array.isArray(parsed.favoriteRoutes)
       ? parsed.favoriteRoutes.filter((route) => typeof route === "string")
       : [];

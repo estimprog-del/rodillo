@@ -49,6 +49,7 @@ import {
   getVirtualGearRatio,
 } from "./modules/virtualGears.js";
 import { exportAllData, getBackupStatus } from "./db.js";
+import { initZwiftClick } from "./modules/zwiftClick.js";
 import { sanitizeName } from "./utils/sanitize.js";
 import {
   calculateNormalizedPowerFromValues,
@@ -594,6 +595,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initPrivacyConsent();
   initAudioSettings();
   initGoogleSync();
+  try { initZwiftClick(); } catch (e) { console.warn('ZwiftClick init failed:', e); }
 
   // Init Database and listeners
   try {
@@ -2678,6 +2680,8 @@ function updateVirtualGearVisibility() {
   if (control) control.style.display = state.virtualGearsEnabled ? "flex" : "none";
 }
 
+window.changeVirtualGear = changeVirtualGear;
+window.togglePause = togglePause;
 function changeVirtualGear(delta) {
   if (!state.virtualGearsEnabled) return;
   const nextGear = clampVirtualGear(state.virtualGear + delta);
@@ -2712,6 +2716,7 @@ function finishWarmup() {
   showToast("🚀 ¡Calentamiento finalizado! Iniciando el tramo...", "success");
 }
 window.finishWarmup = finishWarmup;
+window.stopSessionFlow = stopSessionFlow;
 
 function applyTrainerSlope(slope) {
   BleManager.setTrainerSlope(slope);
