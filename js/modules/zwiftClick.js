@@ -155,14 +155,23 @@ async function connect(side) {
   try {
     let device = null;
     // Un solo requestDevice (user gesture) con varios filtros
-    device = await navigator.bluetooth.requestDevice({
-      filters: [
-        { services: [SERVICE_RIDE] },
-        { services: [SERVICE_LEGACY] },
-        { namePrefix: "Zwift" },
-      ],
-      optionalServices: [SERVICE_RIDE, SERVICE_LEGACY],
-    });
+    // Filtro por manufacturer data para distinguir izquierdo (0x0B) / derecho (0x0A)
+    const manufFilter = side === "LEFT"
+      ? { manufacturerData: [{ companyIdentifier: 0x094a, dataPrefix: new Uint8Array([0x0b]) }] }
+      : { manufacturerData: [{ companyIdentifier: 0x094a, dataPrefix: new Uint8Array([0x0a]) }] };
+    let filters = [manufFilter, { namePrefix: "Zwift" }];
+    try {
+      device = await navigator.bluetooth.requestDevice({
+        filters,
+        optionalServices: [SERVICE_RIDE, SERVICE_LEGACY],
+      });
+    } catch (e) {
+      // Fallback: filtro por servicio
+      device = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [SERVICE_RIDE] }, { services: [SERVICE_LEGACY] }, { namePrefix: "Zwift" }],
+        optionalServices: [SERVICE_RIDE, SERVICE_LEGACY],
+      });
+    }
     conn.device = device;
     device.addEventListener("gattserverdisconnected", () => {
       conn.status = "DESCONECTADO";
@@ -215,17 +224,21 @@ async function connect(side) {
     await asyncChar.startNotifications();
     asyncChar.addEventListener("characteristicvaluechanged", (ev) => {
       const dv = ev.target.value;
+      const bytes = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+      console.log("[ZwiftClick]", side, "notify:", Array.from(bytes).map(b=>b.toString(16).padStart(2,'0')).join(' '));
       const msg = decodeNotification(dv);
       if (!msg) return;
       if (msg.type === "buttons" && msg.mask !== null) {
         conn.lastMask = msg.mask;
         const pressed = maskToPressed(msg.mask);
+        if (pressed.length > 0) console.log("[ZwiftClick]", side, "pressed:", pressed.join(','));
         for (const btn of pressed) {
           handleButtonPress(side, btn);
         }
       } else if (msg.type === "battery") {
         conn.battery = msg.percent;
         updateBattery(side, msg.percent);
+        console.log("[ZwiftClick]", side, "battery:", msg.percent + "%");
       }
     });
 
@@ -238,7 +251,9 @@ async function connect(side) {
     }
 
     // Handshake: escribir "RideOn"
+    console.log("[ZwiftClick]", side, "sending RideOn handshake...");
     await syncRx.writeValueWithoutResponse(RIDEON);
+    console.log("[ZwiftClick]", side, "handshake sent.");
 
     conn.status = "CONECTADO";
     updateStatus(side, "CONECTADO");
