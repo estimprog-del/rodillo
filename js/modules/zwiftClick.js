@@ -116,12 +116,25 @@ function defaultAction(button) {
       if (typeof window.changeVirtualGear === "function") window.changeVirtualGear(-1);
       showToast("Marcha −", "info", 1200);
       return;
+    case "UP":
+      if (typeof window.changeFpvZoom === "function") window.changeFpvZoom(1);
+      else showToast("Zoom +", "info", 800);
+      return;
+    case "DOWN":
+      if (typeof window.changeFpvZoom === "function") window.changeFpvZoom(-1);
+      else showToast("Zoom −", "info", 800);
+      return;
     case "A":
       if (typeof window.togglePause === "function") window.togglePause();
       return;
     case "B":
-      if (typeof window.stopSessionFlow === "function") window.stopSessionFlow();
-      else showToast("Botón B", "info", 1200);
+      if (typeof window.stopSessionFlow === "function") {
+        // Evitar multiples ventanas de confirmacion: si ya hay una abierta, ignorar
+        if (document.querySelector(".toast-confirm-overlay")) return;
+        window.stopSessionFlow();
+      } else {
+        showToast("Botón B", "info", 1200);
+      }
       return;
     default:
       showToast(`Zwift Click: ${button}`, "info", 1200);
