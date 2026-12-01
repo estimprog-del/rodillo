@@ -19,10 +19,10 @@ const RIDEON = new Uint8Array([0x52, 0x69, 0x64, 0x65, 0x4f, 0x6e]); // "RideOn"
 
 // Mapeo de bits (active-low) a nombres de botón
 const BIT_TO_BUTTON = {
-  0: "RIGHT",
-  1: "DOWN",
-  2: "LEFT",
-  3: "UP",
+  0: "LEFT",
+  1: "UP",
+  2: "RIGHT",
+  3: "DOWN",
   4: "A",
   5: "B",
   6: "Y",
