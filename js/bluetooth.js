@@ -10,19 +10,23 @@ import {
 import { calculateVirtualSpeed } from "./core/physics.js";
 
 // Bluetooth UUIDs
+// Usamos los UUID completos de 128 bits en lugar de los alias cortos
+// ("fitness_machine", "heart_rate"...). Bluefy/WebBLE en iOS no reconoce los
+// alias y falla con "is not a known service name"; los UUID funcionan en
+// todos los navegadores.
 const SERVICES = {
-  HRM: "heart_rate", // 0x180d
-  POWER: "cycling_power", // 0x1818
-  CSC: "cycling_speed_and_cadence", // 0x1816
-  FTMS: "fitness_machine", // 0x1826
+  HRM: "0000180d-0000-1000-8000-00805f9b34fb", // heart_rate
+  POWER: "00001818-0000-1000-8000-00805f9b34fb", // cycling_power
+  CSC: "00001816-0000-1000-8000-00805f9b34fb", // cycling_speed_and_cadence
+  FTMS: "00001826-0000-1000-8000-00805f9b34fb", // fitness_machine
 };
 
 const CHARACTERISTICS = {
-  HRM_MEASUREMENT: "heart_rate_measurement", // 0x2a37
-  POWER_MEASUREMENT: "cycling_power_measurement", // 0x2a63
-  CSC_MEASUREMENT: "csc_measurement", // 0x2a5b
-  INDOOR_BIKE_DATA: "indoor_bike_data", // 0x2ad2
-  FTMS_CONTROL_POINT: "fitness_machine_control_point", // 0x2ad9
+  HRM_MEASUREMENT: "00002a37-0000-1000-8000-00805f9b34fb", // heart_rate_measurement
+  POWER_MEASUREMENT: "00002a63-0000-1000-8000-00805f9b34fb", // cycling_power_measurement
+  CSC_MEASUREMENT: "00002a5b-0000-1000-8000-00805f9b34fb", // csc_measurement
+  INDOOR_BIKE_DATA: "00002ad2-0000-1000-8000-00805f9b34fb", // indoor_bike_data
+  FTMS_CONTROL_POINT: "00002ad9-0000-1000-8000-00805f9b34fb", // fitness_machine_control_point
 };
 
 // Bluefy/WebBLE son los navegadores con Web Bluetooth en iOS/iPadOS. Su
