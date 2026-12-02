@@ -663,6 +663,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     onStatusChanged: sensorConnections.onStatusChanged,
   });
   sensorConnections.initSensorReconnectControls();
+  sensorConnections.initBleDiagnostics();
 });
 
 function cacheUiElements() {

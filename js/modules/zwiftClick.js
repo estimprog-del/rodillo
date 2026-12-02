@@ -18,6 +18,21 @@ const CHAR_SYNC_TX_RIDE = "00000004-0000-1000-8000-00805f9b34fb";
 
 const RIDEON = new Uint8Array([0x52, 0x69, 0x64, 0x65, 0x4f, 0x6e]); // "RideOn"
 
+// Las notificaciones BLE llegan decenas de veces por segundo. Para no llenar
+// la consola en producción, los logs detallados solo se activan con
+// ?debug=zwift en la URL.
+const ZWIFT_DEBUG = (() => {
+  try {
+    return new URLSearchParams(window.location.search).get("debug") === "zwift";
+  } catch {
+    return false;
+  }
+})();
+
+function debugLog(...args) {
+  if (ZWIFT_DEBUG) console.log(...args);
+}
+
 // Mapeo de bits (active-low) a nombres de botón
 const BIT_TO_BUTTON = {
   0: "LEFT",
@@ -601,7 +616,7 @@ async function connect(side) {
 
     // Listar characteristics y seleccionar por propiedades (no por UUID fijo)
     const chars = await service.getCharacteristics();
-    console.log("[ZwiftClick] Servicio:", serviceUuid, "chars:", chars.map(c => c.uuid + " props=" + c.properties.value));
+    debugLog("[ZwiftClick] Servicio:", serviceUuid, "chars:", chars.map(c => c.uuid + " props=" + c.properties.value));
     let asyncChar = null;
     let syncRx = null;
     let syncTx = null;
@@ -626,7 +641,7 @@ async function connect(side) {
     asyncChar.addEventListener("characteristicvaluechanged", (ev) => {
       const dv = ev.target.value;
       const bytes = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
-      console.log("[ZwiftClick]", side, "notify:", Array.from(bytes).map(b=>b.toString(16).padStart(2,'0')).join(' '));
+      debugLog("[ZwiftClick]", side, "notify:", Array.from(bytes).map(b=>b.toString(16).padStart(2,'0')).join(' '));
       const msg = decodeNotification(dv);
       if (!msg) return;
       if (msg.type === "buttons" && msg.mask !== null) {
@@ -638,7 +653,7 @@ async function connect(side) {
         const released = [...previous].filter((btn) => !conn.pressed.has(btn));
         if (newlyPressed.length > 0) {
           conn.buttonPressCount = (conn.buttonPressCount || 0) + newlyPressed.length;
-          console.log("[ZwiftClick]", side, "pressed:", newlyPressed.join(','));
+          debugLog("[ZwiftClick]", side, "pressed:", newlyPressed.join(','));
         }
         // Al soltar se detiene cualquier repetición de pulsación mantenida.
         for (const btn of released) handleButtonRelease(side, btn);
@@ -649,7 +664,7 @@ async function connect(side) {
         conn.battery = msg.percent;
         updateBattery(side, msg.percent);
         notifyLowBattery(side, msg.percent);
-        console.log("[ZwiftClick]", side, "battery:", msg.percent + "%");
+        debugLog("[ZwiftClick]", side, "battery:", msg.percent + "%");
       }
     });
 
@@ -662,9 +677,9 @@ async function connect(side) {
     }
 
     // Handshake: escribir "RideOn"
-    console.log("[ZwiftClick]", side, "sending RideOn handshake...");
+    debugLog("[ZwiftClick]", side, "sending RideOn handshake...");
     await syncRx.writeValueWithoutResponse(RIDEON);
-    console.log("[ZwiftClick]", side, "handshake sent.");
+    debugLog("[ZwiftClick]", side, "handshake sent.");
 
     conn.pressed = new Set();
     conn.status = "CONECTADO";

@@ -6,3 +6,6 @@ node_modules/
 .playwright-mcp/
 mobile-user-select.png
 
+# Capturas locales de sesión (no forman parte de la app)
+/session_*.png
+

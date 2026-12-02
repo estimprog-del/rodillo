@@ -31,6 +31,27 @@ const CHARACTERISTICS = {
 // los dispositivos cercanos en lugar de filtrar.
 const IOS_WEB_BLE_BROWSER = /Bluefy|WebBLE/i;
 
+// Ajuste manual para navegadores donde el rodillo no anuncia su servicio y no
+// aparece con el filtro normal. Se guarda en localStorage.
+const SHOW_ALL_BLE_DEVICES_KEY = "rodilloint_showAllBleDevices";
+
+function shouldShowAllBleDevices() {
+  try {
+    return localStorage.getItem(SHOW_ALL_BLE_DEVICES_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function setShowAllBleDevices(enabled) {
+  try {
+    if (enabled) localStorage.setItem(SHOW_ALL_BLE_DEVICES_KEY, "1");
+    else localStorage.removeItem(SHOW_ALL_BLE_DEVICES_KEY);
+  } catch {
+    // localStorage no disponible (modo privado): se ignora.
+  }
+}
+
 // Global Bluetooth State
 const connections = {
   TRAINER: {
@@ -409,7 +430,8 @@ async function connectDevice(type) {
     // Request device. En iOS (Bluefy/WebBLE) no se pueden filtrar los
     // servicios de forma fiable, así que se muestran todos los dispositivos.
     const usesIosWebBle = IOS_WEB_BLE_BROWSER.test(navigator.userAgent || "");
-    const requestOptions = usesIosWebBle
+    const showAllDevices = usesIosWebBle || shouldShowAllBleDevices();
+    const requestOptions = showAllDevices
       ? {
           acceptAllDevices: true,
           optionalServices: [
@@ -1258,5 +1280,7 @@ export const BleManager = {
   stopSimulator,
   setSimulatedMetrics,
   simulator,
+  shouldShowAllBleDevices,
+  setShowAllBleDevices,
 };
 window.BleManager = BleManager;

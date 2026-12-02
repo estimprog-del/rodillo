@@ -564,6 +564,51 @@
                     </p>
                 </div>
 
+                <div
+                    id="ios-webble-warning"
+                    class="glass-card"
+                    style="
+                        display: none;
+                        border-color: var(--accent-blue);
+                        background: var(--accent-blue-glow);
+                        margin-bottom: 20px;
+                        padding: 16px;
+                    "
+                >
+                    <h3
+                        style="
+                            color: var(--accent-blue);
+                            margin-bottom: 6px;
+                            font-size: 16px;
+                            display: flex;
+                            align-items: center;
+                            gap: 8px;
+                        "
+                    >
+                        📱 iPhone / iPad
+                    </h3>
+                    <p
+                        style="
+                            font-size: 13px;
+                            color: var(--text-primary);
+                            line-height: 1.4;
+                        "
+                    >
+                        Safari no incluye Web Bluetooth. Para conectar sensores,
+                        abre esta misma página en <b>Bluefy</b> (gratis) usando una
+                        dirección <b>HTTPS</b>.
+                    </p>
+                    <a
+                        class="btn btn-secondary"
+                        href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style="margin-top: 10px; display: inline-block"
+                    >
+                        Descargar Bluefy
+                    </a>
+                </div>
+
                 <div class="connection-flow">
                     <div class="sensor-list">
                         <!-- Trainer -->
@@ -741,6 +786,28 @@
                         🎮 <b>Mandos Zwift Click v2:</b> pulsa un botón en el mando para que anuncie y conecta cada puck por separado.<br>
                         Si un mando deja de responder tras un minuto, ábrelo una vez en Zwift ese día: el Click v2 se bloquea cada ~24 h.
                     </p>
+
+                    <details class="glass-card ble-diagnostics" id="ble-diagnostics">
+                        <summary>🩺 Diagnóstico Bluetooth</summary>
+                        <div class="ble-diagnostics-body">
+                            <dl class="ble-diagnostics-list">
+                                <div><dt>Navegador</dt><dd id="ble-diag-browser">—</dd></div>
+                                <div><dt>Conexión segura</dt><dd id="ble-diag-secure">—</dd></div>
+                                <div><dt>Web Bluetooth</dt><dd id="ble-diag-api">—</dd></div>
+                                <div><dt>Permiso Bluetooth</dt><dd id="ble-diag-permission">—</dd></div>
+                                <div class="ble-diag-wide"><dt>Sensores</dt><dd id="ble-diag-sensors">—</dd></div>
+                                <div class="ble-diag-wide"><dt>Último error</dt><dd id="ble-diag-last-error">—</dd></div>
+                            </dl>
+                            <label class="ble-diag-toggle">
+                                <input type="checkbox" id="ble-diag-show-all" />
+                                <span>Mostrar todos los dispositivos al conectar (si el rodillo no aparece en la lista).</span>
+                            </label>
+                            <div class="ble-diag-actions">
+                                <button class="btn btn-dark btn-sm" id="btn-copy-ble-diag" type="button">Copiar informe</button>
+                                <span class="ble-diag-copy-status" id="ble-diag-copy-status"></span>
+                            </div>
+                        </div>
+                    </details>
 
                     <div class="glass-card" style="margin-top: 10px">
                         <h3 style="font-size: 16px; margin-bottom: 8px">

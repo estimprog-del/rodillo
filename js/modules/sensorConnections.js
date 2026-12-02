@@ -4,6 +4,7 @@ import { showToast } from "./toast.js";
 
 export function createSensorConnectionsController() {
   const bleManager = () => window.BleManager;
+  const IOS_WEB_BLE_BROWSER = /Bluefy|WebBLE/i;
   const metricSignalTimes = {
     power: null,
     heartRate: null,
@@ -17,6 +18,26 @@ export function createSensorConnectionsController() {
     speed: { id: "indicator-SPD", label: "Velocidad" },
   };
   let metricQualityInterval = null;
+  let lastBleError = null;
+
+  function isIosDevice() {
+    return (
+      /iPad|iPhone|iPod/.test(navigator.userAgent || "") ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+    );
+  }
+
+  function describeBrowser() {
+    const ua = navigator.userAgent || "";
+    if (/Bluefy/i.test(ua)) return "Bluefy (iOS/iPadOS)";
+    if (/WebBLE/i.test(ua)) return "WebBLE (iOS/iPadOS)";
+    if (/Edg\//.test(ua)) return "Microsoft Edge";
+    if (/OPR\//.test(ua)) return "Opera";
+    if (/Firefox\//.test(ua)) return "Firefox";
+    if (/Chrome\//.test(ua)) return "Google Chrome";
+    if (/Safari\//.test(ua)) return "Safari";
+    return "Desconocido";
+  }
 
   function isMetricConnected(metric) {
     const connections = bleManager().connections;
@@ -107,7 +128,15 @@ export function createSensorConnectionsController() {
   // --- BLUETOOTH CONNECTION CENTER ---
   function syncBluetoothScreenStatus() {
     const hasBluetooth = !!navigator.bluetooth;
-    setElDisplay("bluetooth-support-warning", hasBluetooth ? "none" : "block");
+    const iosWithoutWebBle =
+      isIosDevice() &&
+      !IOS_WEB_BLE_BROWSER.test(navigator.userAgent || "") &&
+      !hasBluetooth;
+    setElDisplay(
+      "bluetooth-support-warning",
+      hasBluetooth || iosWithoutWebBle ? "none" : "block",
+    );
+    setElDisplay("ios-webble-warning", iosWithoutWebBle ? "block" : "none");
 
     for (const type in bleManager().connections) {
       const conn = bleManager().connections[type];
@@ -180,6 +209,145 @@ export function createSensorConnectionsController() {
     }
 
     syncDashboardSensorStatus();
+
+    const diagnostics = document.getElementById("ble-diagnostics");
+    if (diagnostics?.open) refreshBleDiagnostics();
+  }
+
+  function refreshBleDiagnostics() {
+    const setText = (id, value) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    };
+    const connections = bleManager().connections;
+    setText("ble-diag-browser", describeBrowser());
+    setText(
+      "ble-diag-secure",
+      window.isSecureContext ? "Sí (HTTPS o localhost)" : "No (usa HTTPS)",
+    );
+    setText(
+      "ble-diag-api",
+      navigator.bluetooth ? "Disponible" : "No disponible",
+    );
+    setText(
+      "ble-diag-sensors",
+      Object.keys(connections)
+        .map((type) => `${type}: ${connections[type].status}`)
+        .join(" · "),
+    );
+    setText(
+      "ble-diag-last-error",
+      lastBleError
+        ? `${lastBleError.name}: ${lastBleError.message} (${lastBleError.at.toLocaleTimeString("es-ES")})`
+        : "Sin errores",
+    );
+    void refreshBlePermission();
+  }
+
+  async function refreshBlePermission() {
+    const el = document.getElementById("ble-diag-permission");
+    if (!el) return;
+    if (!navigator.permissions?.query) {
+      el.textContent = "No consultable en este navegador";
+      return;
+    }
+    try {
+      const status = await navigator.permissions.query({ name: "bluetooth" });
+      const labels = {
+        granted: "Concedido",
+        denied: "Bloqueado",
+        prompt: "Pendiente de pedir",
+      };
+      el.textContent = labels[status.state] || status.state;
+    } catch {
+      el.textContent = "No consultable en este navegador";
+    }
+  }
+
+  function buildBleReport() {
+    const connections = bleManager().connections;
+    const sensors = Object.keys(connections)
+      .map((type) => {
+        const conn = connections[type];
+        return `  ${type}: ${conn.status}${conn.name ? ` (${conn.name})` : ""}`;
+      })
+      .join("\n");
+    const errorText = lastBleError
+      ? `${lastBleError.name}: ${lastBleError.message} (${lastBleError.at.toLocaleString("es-ES")})`
+      : "Sin errores";
+    return [
+      "RodilloInt · Diagnóstico Bluetooth",
+      `Fecha: ${new Date().toLocaleString("es-ES")}`,
+      `Navegador: ${describeBrowser()}`,
+      `User-Agent: ${navigator.userAgent}`,
+      `Conexión segura: ${window.isSecureContext ? "Sí" : "No"}`,
+      `Web Bluetooth: ${navigator.bluetooth ? "Disponible" : "No disponible"}`,
+      `Mostrar todos los dispositivos: ${bleManager().shouldShowAllBleDevices?.() ? "Sí" : "No"}`,
+      "Sensores:",
+      sensors,
+      `Último error: ${errorText}`,
+    ].join("\n");
+  }
+
+  function initBleDiagnostics() {
+    const details = document.getElementById("ble-diagnostics");
+    if (!details || details.dataset.ready === "1") return;
+    details.dataset.ready = "1";
+
+    const showAll = document.getElementById("ble-diag-show-all");
+    if (showAll) {
+      showAll.checked = !!bleManager().shouldShowAllBleDevices?.();
+      showAll.addEventListener("change", () => {
+        bleManager().setShowAllBleDevices?.(showAll.checked);
+        refreshBleDiagnostics();
+        showToast(
+          showAll.checked
+            ? "Se mostrarán todos los dispositivos al conectar."
+            : "Filtro de dispositivos restaurado.",
+          "info",
+          3000,
+        );
+      });
+    }
+
+    details.addEventListener("toggle", () => {
+      if (details.open) refreshBleDiagnostics();
+    });
+
+    document
+      .getElementById("btn-copy-ble-diag")
+      ?.addEventListener("click", async () => {
+        const status = document.getElementById("ble-diag-copy-status");
+        const report = buildBleReport();
+        let copied = false;
+        try {
+          await navigator.clipboard.writeText(report);
+          copied = true;
+        } catch {
+          const area = document.createElement("textarea");
+          area.value = report;
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          try {
+            copied = document.execCommand("copy");
+          } catch {
+            copied = false;
+          }
+          area.remove();
+        }
+        if (status) {
+          status.textContent = copied
+            ? "Informe copiado."
+            : "No se pudo copiar automáticamente.";
+          setTimeout(() => {
+            status.textContent = "";
+          }, 4000);
+        }
+      });
+
+    refreshBleDiagnostics();
   }
 
   async function triggerBleConnection(type) {
@@ -207,6 +375,11 @@ export function createSensorConnectionsController() {
         syncBluetoothScreenStatus();
       } catch (e) {
         console.error(e);
+        lastBleError = {
+          name: e?.name || "Error",
+          message: e?.message || String(e),
+          at: new Date(),
+        };
         hideRadarOverlay();
         syncBluetoothScreenStatus();
         showToast(describeBleError(e), "error", 8000);
@@ -406,5 +579,7 @@ export function createSensorConnectionsController() {
     startMetricQualityMonitoring,
     stopMetricQualityMonitoring,
     initSensorReconnectControls,
+    initBleDiagnostics,
+    refreshBleDiagnostics,
   };
 }
