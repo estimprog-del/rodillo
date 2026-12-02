@@ -25,6 +25,12 @@ const CHARACTERISTICS = {
   FTMS_CONTROL_POINT: "fitness_machine_control_point", // 0x2ad9
 };
 
+// Bluefy/WebBLE son los navegadores con Web Bluetooth en iOS/iPadOS. Su
+// implementación no aplica bien los filtros por servicio y algunos rodillos
+// no anuncian FTMS hasta que se pedalean, así que en ellos mostramos todos
+// los dispositivos cercanos en lugar de filtrar.
+const IOS_WEB_BLE_BROWSER = /Bluefy|WebBLE/i;
+
 // Global Bluetooth State
 const connections = {
   TRAINER: {
@@ -364,7 +370,9 @@ async function setupFtmsControlPoint(service, type) {
 async function connectDevice(type) {
   if (!navigator.bluetooth) {
     throw new Error(
-      "Web Bluetooth no está soportado en este navegador o requiere HTTPS/localhost.",
+      window.isSecureContext
+        ? "Este navegador no soporta Web Bluetooth. En iPhone/iPad abre la app con Bluefy; en Android, con Chrome."
+        : "Web Bluetooth necesita HTTPS (o localhost). Abre la app con una dirección https://.",
     );
   }
 
@@ -398,11 +406,24 @@ async function connectDevice(type) {
     reconnectAttempts[type] = 0;
     updateStatus(type, "BUSCANDO");
 
-    // Request device
-    const device = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [serviceUuid] }],
-      optionalServices: isTrainer ? [SERVICES.FTMS] : [],
-    });
+    // Request device. En iOS (Bluefy/WebBLE) no se pueden filtrar los
+    // servicios de forma fiable, así que se muestran todos los dispositivos.
+    const usesIosWebBle = IOS_WEB_BLE_BROWSER.test(navigator.userAgent || "");
+    const requestOptions = usesIosWebBle
+      ? {
+          acceptAllDevices: true,
+          optionalServices: [
+            SERVICES.FTMS,
+            SERVICES.HRM,
+            SERVICES.POWER,
+            SERVICES.CSC,
+          ],
+        }
+      : {
+          filters: [{ services: [serviceUuid] }],
+          optionalServices: isTrainer ? [SERVICES.FTMS] : [],
+        };
+    const device = await navigator.bluetooth.requestDevice(requestOptions);
 
     updateStatus(type, "CONECTANDO");
 

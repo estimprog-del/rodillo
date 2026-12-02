@@ -100,6 +100,7 @@ export const state = {
   autoBackupOnSessionEnd: true,
   googleAutoSync: true,
   zwiftClickMapping: null,
+  zwiftClickMappingByUser: {},
   favoriteRoutes: [],
 };
 
@@ -144,6 +145,7 @@ export function saveStateToLocalStorage() {
     autoBackupOnSessionEnd: state.autoBackupOnSessionEnd,
     googleAutoSync: state.googleAutoSync,
     zwiftClickMapping: state.zwiftClickMapping,
+    zwiftClickMappingByUser: state.zwiftClickMappingByUser,
     favoriteRoutes: state.favoriteRoutes,
   };
   localStorage.setItem("rodilloint_state", JSON.stringify(persistableState));
@@ -242,6 +244,10 @@ export function loadStateFromLocalStorage() {
     state.autoBackupOnSessionEnd = parsed.autoBackupOnSessionEnd !== false;
     state.googleAutoSync = parsed.googleAutoSync !== false;
     state.zwiftClickMapping = parsed.zwiftClickMapping || null;
+    state.zwiftClickMappingByUser =
+      parsed.zwiftClickMappingByUser && typeof parsed.zwiftClickMappingByUser === "object"
+        ? parsed.zwiftClickMappingByUser
+        : {};
     state.favoriteRoutes = Array.isArray(parsed.favoriteRoutes)
       ? parsed.favoriteRoutes.filter((route) => typeof route === "string")
       : [];
@@ -287,4 +293,24 @@ export function loadWorkoutLayoutForUser(user) {
   state.virtualGear = userKey && state.virtualGearByUser[userKey]
     ? clampVirtualGear(state.virtualGearByUser[userKey])
     : DEFAULT_VIRTUAL_GEAR;
+
+  // Mapeo de los Zwift Click por perfil. Si es el primer usuario y existe un
+  // mapeo antiguo (plano, sin LEFT/RIGHT), se hereda para no perder la config.
+  const mappingByUser = state.zwiftClickMappingByUser || {};
+  if (userKey) {
+    if (
+      !mappingByUser[userKey] &&
+      Object.keys(mappingByUser).length === 0 &&
+      state.zwiftClickMapping &&
+      !state.zwiftClickMapping.LEFT &&
+      !state.zwiftClickMapping.RIGHT
+    ) {
+      mappingByUser[userKey] = state.zwiftClickMapping;
+      state.zwiftClickMappingByUser = mappingByUser;
+      saveStateToLocalStorage();
+    }
+    state.zwiftClickMapping = mappingByUser[userKey] || null;
+  } else {
+    state.zwiftClickMapping = null;
+  }
 }

@@ -44,7 +44,13 @@ export class RemoteRoomClient {
       const authUrl = new URL(ABLY_AUTH_URL, window.location.href);
       const isLocalhost = ["localhost", "127.0.0.1", "[::1]"]
         .includes(window.location.hostname);
+      // En desarrollo el móvil abre la app por http://<IP-LAN>:5173, no por
+      // localhost. Permitimos HTTP solo si la propia página también es HTTP y
+      // el endpoint es del mismo origen (el servidor local de Vite).
+      const isSameOriginHttp = window.location.protocol === "http:" &&
+        authUrl.origin === window.location.origin;
       if (authUrl.protocol !== "https:" &&
+          !isSameOriginHttp &&
           !(isLocalhost && authUrl.protocol === "http:")) {
         throw new Error("El endpoint de autenticación Ably debe usar HTTPS.");
       }

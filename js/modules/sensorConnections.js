@@ -1,5 +1,6 @@
 import { state } from "./state.js";
 import { setElDisplay } from "./ui.js";
+import { showToast } from "./toast.js";
 
 export function createSensorConnectionsController() {
   const bleManager = () => window.BleManager;
@@ -183,6 +184,9 @@ export function createSensorConnectionsController() {
 
   async function triggerBleConnection(type) {
     const conn = bleManager().connections[type];
+    // Los mandos Zwift Click tienen sus propios listeners; el delegado de
+    // `btn-connect-*` también les llega, pero no son sensores de este gestor.
+    if (!conn) return;
     if (conn.status === "CONECTADO") {
       bleManager().disconnectDevice(type);
       // Clear saved name if user manually disconnects
@@ -205,8 +209,25 @@ export function createSensorConnectionsController() {
         console.error(e);
         hideRadarOverlay();
         syncBluetoothScreenStatus();
+        showToast(describeBleError(e), "error", 8000);
       }
     }
+  }
+
+  function describeBleError(error) {
+    const name = error?.name || "";
+    const raw = String(error?.message || "");
+    if (/cancel/i.test(raw)) return "Conexión cancelada.";
+    if (name === "SecurityError" || /secure|https/i.test(raw)) {
+      return "Web Bluetooth necesita HTTPS. Abre la app con una dirección https:// (o desde Bluefy en una web HTTPS).";
+    }
+    if (name === "NotFoundError") {
+      return "No se encontró ningún dispositivo. Si es el rodillo, pedalea unos segundos para despertarlo y vuelve a intentarlo.";
+    }
+    if (name === "NotAllowedError") {
+      return "El navegador bloqueó el acceso Bluetooth. Revisa el permiso y vuelve a pulsar Conectar.";
+    }
+    return raw || "No se pudo conectar el dispositivo.";
   }
 
   function showRadarOverlay(type) {
@@ -216,8 +237,17 @@ export function createSensorConnectionsController() {
       POWER: "Sensor de Potencia (Watts)",
       CSC: "Sensor de Velocidad/Cadencia",
     };
+    const hintMap = {
+      TRAINER:
+        "Si no aparece, pedalea unos segundos para despertar el rodillo.",
+      HRM: "Humedece las bandas del pulsómetro y acércalo al dispositivo.",
+      POWER: "Pedalea unos segundos para despertar el sensor de potencia.",
+      CSC: "Gira las bielas o la rueda para despertar el sensor.",
+    };
     document.getElementById("radar-scan-title").textContent =
       `Buscando ${labelMap[type]}...`;
+    const hint = document.getElementById("radar-scan-hint");
+    if (hint) hint.textContent = hintMap[type] || "";
     document.getElementById("radar-scan-overlay").className = "radar-overlay active";
   }
   function hideRadarOverlay() {

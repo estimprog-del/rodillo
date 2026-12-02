@@ -9,6 +9,8 @@ export function createMapCameraController({
   let baseFpvZoom = null;
   let zoomPending = false;
   let animationFrame = null;
+  // Desviación manual de la cámara FPV respecto a la dirección de la ruta.
+  let fpvBearingOffset = 0;
 
   function getMapViewLabel(mode) {
     return {
@@ -152,7 +154,7 @@ export function createMapCameraController({
       const deltaLatitude = targetLngLat[1] - currentLngLat[1];
       const deltaLongitude = targetLngLat[0] - currentLngLat[0];
       const bearing = (
-        Math.atan2(deltaLongitude, deltaLatitude) * 180 / Math.PI + 360
+        Math.atan2(deltaLongitude, deltaLatitude) * 180 / Math.PI + 360 + fpvBearingOffset
       ) % 360;
       state.map.jumpTo({
         center: currentLngLat,
@@ -168,6 +170,8 @@ export function createMapCameraController({
       cancelAnimationFrame(animationFrame);
       animationFrame = null;
     }
+    // Al abandonar el FPV la cámara vuelve a mirar hacia la ruta.
+    fpvBearingOffset = 0;
   }
 
   function startFpvCameraLoop() {
@@ -205,6 +209,33 @@ export function createMapCameraController({
     };
 
     animationFrame = requestAnimationFrame(render);
+  }
+
+  /**
+   * Gira la vista. En FPV desplaza la orientación respecto a la ruta; en
+   * 2D/3D aéreo rota el mapa (o lo desplaza si el motor no soporta bearing).
+   */
+  function rotateView(delta) {
+    const amount = Number(delta);
+    if (!Number.isFinite(amount) || amount === 0) return;
+
+    if (state.mapViewMode === "3D_FPV") {
+      fpvBearingOffset = ((fpvBearingOffset + amount + 540) % 360) - 180;
+      return;
+    }
+
+    if (!state.map) return;
+    if (
+      typeof state.map.easeTo === "function" &&
+      typeof state.map.getBearing === "function"
+    ) {
+      const bearing = ((state.map.getBearing() + amount) % 360 + 360) % 360;
+      state.map.easeTo({ bearing, duration: 250 });
+      return;
+    }
+    if (typeof state.map.panBy === "function") {
+      state.map.panBy([amount * 4, 0], { animate: true });
+    }
   }
 
   function changeZoom(delta) {
@@ -249,6 +280,7 @@ export function createMapCameraController({
 
   return {
     changeZoom,
+    rotateView,
     getMapViewLabel,
     isAnimationFrameActive: () => animationFrame !== null,
     isValidLngLat,

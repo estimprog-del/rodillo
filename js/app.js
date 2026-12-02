@@ -50,6 +50,7 @@ import {
 } from "./modules/virtualGears.js";
 import { exportAllData, getBackupStatus } from "./db.js";
 import { initZwiftClick } from "./modules/zwiftClick.js";
+import { initZwiftClickConfig } from "./ui/zwiftClickConfig.js";
 import { sanitizeName } from "./utils/sanitize.js";
 import {
   calculateNormalizedPowerFromValues,
@@ -596,6 +597,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initAudioSettings();
   initGoogleSync();
   try { initZwiftClick(); } catch (e) { console.warn('ZwiftClick init failed:', e); }
+  try { initZwiftClickConfig(); } catch (e) { console.warn('ZwiftClick config init failed:', e); }
 
   // Init Database and listeners
   try {
@@ -3307,6 +3309,45 @@ window.handleSessionCsvExport = handleSessionCsvExport;
 
 
 window.changeFpvZoom = mapCamera.changeZoom;
+
+// Puentes usados por las acciones configurables de los Zwift Click.
+window.rotateMapView = (delta) => mapCamera.rotateView(delta);
+window.cycleMapEngineFromZwift = () => {
+  const btn = document.getElementById("btn-toggle-3d");
+  if (btn && typeof window.toggleMapEngine === "function") {
+    void window.toggleMapEngine(btn);
+  }
+};
+window.toggleMapOrientation = () => {
+  const btn = document.getElementById("btn-orient-toggle");
+  if (btn) {
+    // Reutiliza el manejador real (app.js o mapEngine.js) para no duplicar lógica.
+    btn.click();
+    return;
+  }
+  state.isMapFollowingRoute = !state.isMapFollowingRoute;
+};
+
+function adjustRadioVolume(delta) {
+  const current = Number(audioPlayer.getState().volume) || 0;
+  audioPlayer.setVolume(Math.max(0, Math.min(1, current + delta)));
+}
+
+window.radioTogglePlay = () => audioPlayer.togglePlay();
+window.radioToggleMute = () => {
+  const current = Number(audioPlayer.getState().volume) || 0;
+  if (current > 0) {
+    window.__remoteMutedPrevVolume = current;
+    audioPlayer.setVolume(0);
+  } else {
+    const previous = Number(window.__remoteMutedPrevVolume);
+    audioPlayer.setVolume(Number.isFinite(previous) && previous > 0 ? previous : 0.8);
+  }
+};
+window.radioNext = () => audioPlayer.stepCurrent(1);
+window.radioPrev = () => audioPlayer.stepCurrent(-1);
+window.radioVolumeUp = () => adjustRadioVolume(0.05);
+window.radioVolumeDown = () => adjustRadioVolume(-0.05);
 
 window.addEventListener("keydown", (event) => {
   if (event.key === "+") {

@@ -1,10 +1,14 @@
 /**
- * Virtual shifting configuration based on a compact real-world drivetrain.
+ * Virtual shifting configuration based on a real-world drivetrain.
  *
  * The rider can leave the physical bicycle in one fixed gear while the
  * application changes the virtual resistance using these drivetrain ratios.
+ * The table adds two low gears for steep MTB/gravel climbs and six high gears
+ * for road speed on top of the original compact 2x drivetrain.
  */
 export const REAL_SEQUENTIAL_GEARS = Object.freeze([
+  { label: "30x38", ratio: 0.79 },
+  { label: "30x34", ratio: 0.88 },
   { label: "34x34", ratio: 1.00 },
   { label: "34x30", ratio: 1.13 },
   { label: "34x27", ratio: 1.26 },
@@ -19,10 +23,16 @@ export const REAL_SEQUENTIAL_GEARS = Object.freeze([
   { label: "50x13", ratio: 3.85 },
   { label: "50x12", ratio: 4.17 },
   { label: "50x11", ratio: 4.55 },
+  { label: "52x11", ratio: 4.73 },
+  { label: "54x11", ratio: 4.91 },
+  { label: "50x10", ratio: 5.00 },
+  { label: "52x10", ratio: 5.20 },
+  { label: "54x10", ratio: 5.40 },
+  { label: "56x10", ratio: 5.60 },
 ]);
 
 export const VIRTUAL_GEAR_COUNT = REAL_SEQUENTIAL_GEARS.length;
-export const DEFAULT_VIRTUAL_GEAR = 9;
+export const DEFAULT_VIRTUAL_GEAR = 11;
 export const MIN_VIRTUAL_GEAR = 1;
 export const MAX_VIRTUAL_GEAR = VIRTUAL_GEAR_COUNT;
 
@@ -47,9 +57,9 @@ export function getVirtualGearLabel(gear) {
 /**
  * Converts route grade into the grade sent to an interactive trainer.
  *
- * Gear 9 is neutral, so route behaviour is preserved there. The additive
- * term makes gear changes effective on flat terrain while the multiplicative
- * term preserves the route gradient response.
+ * The default gear (11) is neutral, so route behaviour is preserved there.
+ * The additive term makes gear changes effective on flat terrain while the
+ * multiplicative term preserves the route gradient response.
  */
 export function calculateVirtualResistanceSlope(terrainSlope, gear) {
   const safeSlope = Number.isFinite(Number(terrainSlope))

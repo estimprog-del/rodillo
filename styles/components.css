@@ -210,6 +210,10 @@
     background: #3b82f6;
     color: #fff;
 }
+.toast-btn-warning {
+    background: #d97706;
+    color: #fff;
+}
 
 @media (max-width: 480px) {
     #toast-container {

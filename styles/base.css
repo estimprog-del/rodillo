@@ -690,6 +690,17 @@ h4 {
     color: var(--accent-green);
     font-weight: 500;
 }
+.sensor-battery {
+    font-size: 11px;
+    opacity: 0.7;
+    margin-top: 1px;
+}
+.sensor-list-note {
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+    margin: -4px 2px 0;
+}
 
 /* Radar Scan Overlay */
 .radar-overlay {
@@ -1944,6 +1955,141 @@ h4 {
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-right: 6px;
+}
+
+/* Configuración de los mandos Zwift Click */
+#modal-zwift-click .modal-content {
+    width: min(900px, 94vw) !important;
+    max-width: 900px;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.zwift-click-modal-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 6px;
+}
+
+.zwift-click-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.zwift-click-tab {
+    flex: 1;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid #374151;
+    background: #1f2937;
+    color: #cbd5e1;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.zwift-click-tab.is-active {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.16);
+    color: #fff;
+}
+
+.zwift-click-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+}
+
+.zwift-click-panel {
+    display: none;
+    padding: 14px;
+    border: 1px solid var(--glass-border, #374151);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.zwift-click-panel.is-active {
+    display: block;
+}
+
+.zwift-click-title {
+    margin: 0 0 12px;
+    font-size: 15px;
+    color: #e5e7eb;
+}
+
+.zwift-click-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.zwift-click-row {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.zwift-click-row.is-detected {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.12);
+}
+
+.zwift-click-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #cbd5e1;
+}
+
+.zwift-click-key::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4b5563;
+    flex: 0 0 auto;
+}
+
+.zwift-click-row.is-detected .zwift-click-key::before {
+    background: #10b981;
+}
+
+.zwift-click-row select {
+    width: 100%;
+    padding: 8px;
+    border-radius: 6px;
+    background: #1f2937;
+    border: 1px solid #374151;
+    color: white;
+}
+
+.zwift-click-restore {
+    margin-top: 12px;
+    width: 100%;
+}
+
+@media (min-width: 768px) {
+    .zwift-click-tabs {
+        display: none;
+    }
+
+    .zwift-click-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .zwift-click-panel {
+        display: block;
+    }
 }
 
 .backup-settings-section {

@@ -102,6 +102,52 @@ export function showConfirm(message, confirmText = "Aceptar", confirmStyle = "da
   });
 }
 
+let noticeQueue = Promise.resolve();
+
+/**
+ * Muestra un aviso modal con un único botón (por defecto "Aceptar").
+ * Los avisos se encolan para no apilarse si llegan varios a la vez.
+ * @param {string} message    Texto del aviso
+ * @param {string} buttonText Texto del botón
+ * @param {"primary"|"warning"|"danger"} style  Estilo del botón
+ * @returns {Promise<boolean>}
+ */
+export function showNotice(message, buttonText = "Aceptar", style = "primary") {
+  const display = () =>
+    new Promise((resolve) => {
+      const overlay = document.createElement("div");
+      overlay.className = "toast-confirm-overlay";
+
+      overlay.innerHTML =
+        `<div class="toast-confirm-box" role="alertdialog" aria-modal="true">` +
+          `<p class="toast-confirm-message">${escapeToastHtml(message)}</p>` +
+          `<div class="toast-confirm-actions">` +
+            `<button class="toast-btn toast-btn-confirm toast-btn-${style}">${escapeToastHtml(buttonText)}</button>` +
+          `</div>` +
+        `</div>`;
+
+      function close() {
+        overlay.classList.add("toast-confirm-hiding");
+        overlay.addEventListener("transitionend", () => overlay.remove(), { once: true });
+        setTimeout(() => overlay.remove(), 350);
+        resolve(true);
+      }
+
+      overlay.querySelector(".toast-btn-confirm").addEventListener("click", close);
+      overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+
+      document.body.appendChild(overlay);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => overlay.classList.add("toast-confirm-visible"));
+      });
+
+      setTimeout(() => overlay.querySelector(".toast-btn-confirm")?.focus(), 50);
+    });
+
+  noticeQueue = noticeQueue.then(display, display);
+  return noticeQueue;
+}
+
 function escapeToastHtml(str) {
   return String(str)
     .replace(/&/g, "&amp;")
@@ -112,3 +158,4 @@ function escapeToastHtml(str) {
 // Exponer globalmente para uso desde app.js (módulos separados)
 window.showToast = showToast;
 window.showConfirm = showConfirm;
+window.showNotice = showNotice;

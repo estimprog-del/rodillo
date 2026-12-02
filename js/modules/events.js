@@ -164,6 +164,14 @@ export function bindEvents(handlers) {
     if (!target) return;
     const id = target.id;
 
+    // Web Bluetooth exige que requestDevice() se ejecute dentro del gesto del
+    // usuario. El resto del manejador se difiere con setTimeout(0), lo que en
+    // iOS/Bluefy invalida el gesto y el selector de dispositivos no se abre.
+    if (id && id.startsWith("btn-connect-")) {
+      void triggerBleConnection(id.replace("btn-connect-", ""));
+      return;
+    }
+
     const ble = window.BleManager;
     const canStartSession =
       ble?.simulator?.isActive ||
@@ -581,11 +589,6 @@ export function bindEvents(handlers) {
         } else {
           console.error("downloadSpecificHistoryFit no está disponible");
         }
-      }
-
-      // Bluetooth
-      if (id && id.startsWith("btn-connect-")) {
-        triggerBleConnection(id.replace("btn-connect-", ""));
       }
 
       // Simulador - Toggle

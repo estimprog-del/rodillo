@@ -2,8 +2,9 @@
 // Protocolo reverse-engineered (ver docs de OpenBikeControl/BikeControl).
 // Cada puck es un dispositivo BLE independiente (izquierdo y derecho).
 
-import { state } from "./state.js";
-import { showToast } from "./toast.js";
+import { state, saveStateToLocalStorage } from "./state.js";
+import { showToast, showNotice } from "./toast.js";
+import { speak } from "./raceDirector.js";
 
 // UUIDs
 const SERVICE_LEGACY = "00000001-19ca-4651-86e5-fa29dcdd09d1";
@@ -31,20 +32,279 @@ const BIT_TO_BUTTON = {
   12: "PLUS",
 };
 
+// El Click v2 son dos pods de 5 botones:
+// - Izquierdo: 4 flechas + MINUS (bajar marcha)
+// - Derecho: PLUS (subir marcha) + A, B, Y, Z
+export const ZWIFT_CLICK_BUTTONS_BY_SIDE = Object.freeze({
+  LEFT: Object.freeze(["UP", "DOWN", "LEFT", "RIGHT", "MINUS"]),
+  RIGHT: Object.freeze(["PLUS", "A", "B", "Y", "Z"]),
+});
+
+// Unión de todos los botones decodificables (para normalizar datos guardados).
+export const ZWIFT_CLICK_BUTTONS = Object.freeze(
+  ZWIFT_CLICK_BUTTONS_BY_SIDE.LEFT.concat(ZWIFT_CLICK_BUTTONS_BY_SIDE.RIGHT),
+);
+
+// Cada botón existe físicamente en un único mando. Así, aunque un evento llegue
+// por la conexión del otro pod (p. ej. si van puenteados), se aplica el mapeo y
+// el resaltado del mando correcto.
+const BUTTON_SIDE = Object.freeze(
+  Object.fromEntries(
+    Object.entries(ZWIFT_CLICK_BUTTONS_BY_SIDE).flatMap(([side, buttons]) =>
+      buttons.map((button) => [button, side]),
+    ),
+  ),
+);
+
+export const ZWIFT_CLICK_BUTTON_LABELS = Object.freeze({
+  PLUS: "PLUS (+)",
+  MINUS: "MINUS (−)",
+  A: "A",
+  B: "B",
+  Y: "Y",
+  Z: "Z",
+  UP: "UP ▲",
+  DOWN: "DOWN ▼",
+  LEFT: "LEFT ◀",
+  RIGHT: "RIGHT ▶",
+});
+
+// Catálogo de acciones disponibles para cualquier botón.
+export const ZWIFT_CLICK_ACTIONS = Object.freeze([
+  { id: "none", label: "Sin acción", group: "General" },
+
+  { id: "gear_up", label: "Subir marcha", group: "Marchas" },
+  { id: "gear_down", label: "Bajar marcha", group: "Marchas" },
+
+  { id: "pause", label: "Pausa / Reanudar", group: "Sesión" },
+  { id: "stop", label: "Finalizar sesión", group: "Sesión" },
+  { id: "fullscreen", label: "Pantalla completa", group: "Sesión" },
+
+  { id: "bias_up", label: "Bias ERG +5 W", group: "ERG" },
+  { id: "bias_down", label: "Bias ERG −5 W", group: "ERG" },
+  { id: "bias_reset", label: "Reset bias ERG", group: "ERG" },
+
+  { id: "toggle_elevation", label: "Panel elevación", group: "Paneles" },
+  { id: "toggle_upcoming", label: "Panel próximo perfil", group: "Paneles" },
+  { id: "toggle_progress", label: "Panel progreso ruta", group: "Paneles" },
+  { id: "cycle_layout", label: "Ciclar diseño", group: "Paneles" },
+  { id: "compact_panels", label: "Paneles compactos", group: "Paneles" },
+
+  { id: "fpv_zoom_in", label: "Zoom FPV +", group: "Mapa" },
+  { id: "fpv_zoom_out", label: "Zoom FPV −", group: "Mapa" },
+  { id: "cycle_map_engine", label: "Cambiar mapa (2D / 3D / FPV)", group: "Mapa" },
+  { id: "toggle_orientation", label: "Orientación Norte / Ruta", group: "Mapa" },
+  { id: "nav_left", label: "Girar vista a la izquierda", group: "Mapa" },
+  { id: "nav_right", label: "Girar vista a la derecha", group: "Mapa" },
+
+  { id: "radio_play_pause", label: "Radio: play / pausa", group: "Radio" },
+  { id: "radio_mute", label: "Radio: mute", group: "Radio" },
+  { id: "radio_next", label: "Radio: siguiente", group: "Radio" },
+  { id: "radio_prev", label: "Radio: anterior", group: "Radio" },
+  { id: "radio_volume_up", label: "Radio: volumen +", group: "Radio" },
+  { id: "radio_volume_down", label: "Radio: volumen −", group: "Radio" },
+]);
+
+const ACTION_IDS = new Set(ZWIFT_CLICK_ACTIONS.map((action) => action.id));
+
+// Alias de compatibilidad con el mapeo antiguo.
+const LEGACY_ACTION_ALIASES = Object.freeze({
+  toggle_layout: "cycle_layout",
+});
+
+function createDefaultSide(side) {
+  if (side === "LEFT") {
+    return {
+      UP: "fpv_zoom_in",
+      DOWN: "fpv_zoom_out",
+      LEFT: "nav_left",
+      RIGHT: "nav_right",
+      MINUS: "gear_down",
+    };
+  }
+  return {
+    PLUS: "gear_up",
+    A: "pause",
+    B: "stop",
+    Y: "toggle_elevation",
+    Z: "cycle_layout",
+  };
+}
+
+export const ZWIFT_CLICK_DEFAULT_MAPPING = Object.freeze({
+  version: 2,
+  LEFT: Object.freeze(createDefaultSide("LEFT")),
+  RIGHT: Object.freeze(createDefaultSide("RIGHT")),
+});
+
+function cloneDefaultMapping() {
+  return {
+    version: 2,
+    LEFT: { ...ZWIFT_CLICK_DEFAULT_MAPPING.LEFT },
+    RIGHT: { ...ZWIFT_CLICK_DEFAULT_MAPPING.RIGHT },
+  };
+}
+
+function normalizeSideMap(rawSide, side) {
+  const fallbackSide = ZWIFT_CLICK_DEFAULT_MAPPING[side];
+  const result = {};
+  for (const button of ZWIFT_CLICK_BUTTONS_BY_SIDE[side]) {
+    const rawAction = rawSide && rawSide[button];
+    const action = LEGACY_ACTION_ALIASES[rawAction] || rawAction;
+    result[button] = ACTION_IDS.has(action) ? action : fallbackSide[button];
+  }
+  return result;
+}
+
+function normalizeAction(rawAction) {
+  const action = LEGACY_ACTION_ALIASES[rawAction] || rawAction;
+  return ACTION_IDS.has(action) ? action : null;
+}
+
+/**
+ * Acepta el formato nuevo ({ LEFT, RIGHT }) y el antiguo plano ({ PLUS, ... }).
+ * En el formato antiguo solo se conservan PLUS/MINUS (cada uno en su mando
+ * físico); el resto vuelve a los valores por defecto.
+ */
+export function normalizeZwiftClickMapping(raw) {
+  if (!raw || typeof raw !== "object") return cloneDefaultMapping();
+
+  if (raw.LEFT || raw.RIGHT) {
+    return {
+      version: 2,
+      LEFT: normalizeSideMap(raw.LEFT, "LEFT"),
+      RIGHT: normalizeSideMap(raw.RIGHT, "RIGHT"),
+    };
+  }
+
+  const mapping = cloneDefaultMapping();
+  const minus = normalizeAction(raw.MINUS);
+  const plus = normalizeAction(raw.PLUS);
+  if (minus) mapping.LEFT.MINUS = minus;
+  if (plus) mapping.RIGHT.PLUS = plus;
+  return mapping;
+}
+
+/** Devuelve una copia normalizada del mapeo del usuario actual. */
+export function getZwiftClickMapping() {
+  const userKey = state.currentUser?.uuid || state.currentUser?.id;
+  const byUser = state.zwiftClickMappingByUser || {};
+  if (userKey && byUser[userKey]) {
+    return normalizeZwiftClickMapping(byUser[userKey]);
+  }
+  return normalizeZwiftClickMapping(state.zwiftClickMapping);
+}
+
+/** Guarda el mapeo en el perfil actual (y en el estado global de respaldo). */
+export function saveZwiftClickMapping(mapping) {
+  const normalized = normalizeZwiftClickMapping(mapping);
+  const userKey = state.currentUser?.uuid || state.currentUser?.id || "__guest";
+  state.zwiftClickMapping = normalized;
+  state.zwiftClickMappingByUser = {
+    ...(state.zwiftClickMappingByUser || {}),
+    [userKey]: normalized,
+  };
+  saveStateToLocalStorage();
+  return normalized;
+}
+
+/** Restaura un mando concreto (LEFT/RIGHT) o ambos si no se indica lado. */
+export function restoreZwiftClickMapping(side = null) {
+  const mapping = getZwiftClickMapping();
+  if (side === "LEFT" || side === "RIGHT") {
+    mapping[side] = { ...ZWIFT_CLICK_DEFAULT_MAPPING[side] };
+  } else {
+    mapping.LEFT = { ...ZWIFT_CLICK_DEFAULT_MAPPING.LEFT };
+    mapping.RIGHT = { ...ZWIFT_CLICK_DEFAULT_MAPPING.RIGHT };
+  }
+  return saveZwiftClickMapping(mapping);
+}
+
 // Estado por lado
 const connections = {
-  LEFT: { device: null, server: null, asyncChar: null, syncRx: null, status: "DESCONECTADO", battery: null, lastMask: null, lastEventTime: 0 },
-  RIGHT: { device: null, server: null, asyncChar: null, syncRx: null, status: "DESCONECTADO", battery: null, lastMask: null, lastEventTime: 0 },
+  LEFT: { device: null, server: null, asyncChar: null, syncRx: null, status: "DESCONECTADO", battery: null, batteryWarned10: false, batteryWarned5: false, lastMask: null, pressed: new Set(), lastEventTime: 0, buttonPressCount: 0, unlockHintShown: false, unlockHintTimer: null },
+  RIGHT: { device: null, server: null, asyncChar: null, syncRx: null, status: "DESCONECTADO", battery: null, batteryWarned10: false, batteryWarned5: false, lastMask: null, pressed: new Set(), lastEventTime: 0, buttonPressCount: 0, unlockHintShown: false, unlockHintTimer: null },
 };
 
-// Deduplicación entre pucks (ventana 75ms)
-const recentEvents = new Map(); // button -> timestamp
+// Avisos de batería baja: uno al 10% y otro más urgente al 5%, una sola vez
+// por conexión y mando.
+const LOW_BATTERY_WARN_PERCENT = 10;
+const LOW_BATTERY_CRITICAL_PERCENT = 5;
 
-function isDuplicate(button, now) {
-  const last = recentEvents.get(button);
-  if (last && now - last < 75) return true;
-  recentEvents.set(button, now);
+// El Click v2 exige un desbloqueo periódico con Zwift (~24 h). Si el mando
+// está conectado pero no envía ninguna pulsación en este tiempo, es probable
+// que necesite ese desbloqueo: se avisa una vez por conexión.
+const UNLOCK_HINT_DELAY_MS = 75000;
+
+function clearUnlockHintTimer(side) {
+  const conn = connections[side];
+  if (!conn || !conn.unlockHintTimer) return;
+  clearTimeout(conn.unlockHintTimer);
+  conn.unlockHintTimer = null;
+}
+
+function scheduleUnlockHint(side) {
+  const conn = connections[side];
+  if (!conn) return;
+  clearUnlockHintTimer(side);
+  conn.buttonPressCount = 0;
+  conn.unlockHintShown = false;
+  conn.unlockHintTimer = setTimeout(() => {
+    conn.unlockHintTimer = null;
+    if (conn.status !== "CONECTADO") return;
+    if (conn.buttonPressCount > 0 || conn.unlockHintShown) return;
+    conn.unlockHintShown = true;
+    const sideName = side === "LEFT" ? "izquierdo" : "derecho";
+    showToast(
+      `Click ${sideName}: conectado pero sin pulsaciones. Si los botones no responden, abre Zwift una vez al día: el Click v2 se bloquea cada ~24 h.`,
+      "warning",
+      12000,
+    );
+    // También por el pinganillo (prioridad: es un aviso puntual y hay que oírlo
+    // aunque el director de carrera acabe de hablar).
+    speak(
+      `Mando ${sideName} sin pulsaciones. Si no responde, abre Zwift una vez al día para desbloquear el Click.`,
+      { priority: true },
+    );
+  }, UNLOCK_HINT_DELAY_MS);
+}
+
+// Deduplicación entre pucks (ventana 60ms), independiente por lado y botón.
+const recentEvents = new Map(); // "LEFT:PLUS" -> timestamp
+
+function isDuplicate(side, button, now) {
+  const key = `${side}:${button}`;
+  const last = recentEvents.get(key);
+  if (last && now - last < 60) return true;
+  recentEvents.set(key, now);
   return false;
+}
+
+// Modo captura: la UI de configuración recibe las pulsaciones pero no ejecuta
+// acciones, para no finalizar una sesión sin querer mientras se mapea.
+let captureMode = false;
+const pressListeners = new Set();
+
+export function setZwiftClickCaptureMode(enabled) {
+  captureMode = Boolean(enabled);
+  // Al abrir la configuración se corta cualquier repetición en curso.
+  if (captureMode) stopAllHolds();
+}
+
+export function onZwiftClickPress(callback) {
+  if (typeof callback !== "function") return () => {};
+  pressListeners.add(callback);
+  return () => pressListeners.delete(callback);
+}
+
+function emitPress(side, button) {
+  for (const listener of pressListeners) {
+    try {
+      listener({ side, button });
+    } catch (error) {
+      console.warn("[ZwiftClick] Error en listener de pulsación:", error);
+    }
+  }
 }
 
 // Parsear varint protobuf simple (un solo byte para valores <128)
@@ -95,6 +355,9 @@ function decodeNotification(dataView) {
 }
 
 function maskToPressed(mask) {
+  // 0 significaría "todos los bits a 0" (todos pulsados, imposible en estos
+  // mandos); se trata como estado inválido/idle para evitar disparos falsos.
+  if (!Number.isFinite(mask) || mask === 0) return [];
   const pressed = [];
   // active-low: bit 0 means pressed
   for (const bitStr in BIT_TO_BUTTON) {
@@ -106,56 +369,175 @@ function maskToPressed(mask) {
   return pressed;
 }
 
-function defaultAction(button) {
-  switch (button) {
-    case "PLUS":
-      if (typeof window.changeVirtualGear === "function") window.changeVirtualGear(1);
-      showToast("Marcha +", "info", 1200);
-      return;
-    case "MINUS":
-      if (typeof window.changeVirtualGear === "function") window.changeVirtualGear(-1);
-      showToast("Marcha −", "info", 1200);
-      return;
-    case "UP":
-      if (typeof window.changeFpvZoom === "function") window.changeFpvZoom(1);
-      else showToast("Zoom +", "info", 800);
-      return;
-    case "DOWN":
-      if (typeof window.changeFpvZoom === "function") window.changeFpvZoom(-1);
-      else showToast("Zoom −", "info", 800);
-      return;
-    case "A":
-      if (typeof window.togglePause === "function") window.togglePause();
-      return;
-    case "B":
-      if (typeof window.stopSessionFlow === "function") {
-        // Evitar multiples ventanas de confirmacion: si ya hay una abierta, ignorar
-        if (document.querySelector(".toast-confirm-overlay")) return;
-        window.stopSessionFlow();
-      } else {
-        showToast("Botón B", "info", 1200);
-      }
-      return;
-    default:
-      showToast(`Zwift Click: ${button}`, "info", 1200);
-      return;
+function callWindow(name, ...args) {
+  const fn = window[name];
+  if (typeof fn !== "function") return false;
+  fn(...args);
+  return true;
+}
+
+const ACTION_HANDLERS = {
+  none: () => {},
+
+  // El indicador de marcha ya da feedback visual: sin toast para no saturar.
+  gear_up: () => callWindow("changeVirtualGear", 1),
+  gear_down: () => callWindow("changeVirtualGear", -1),
+
+  pause: () => {
+    callWindow("togglePause");
+  },
+  stop: () => {
+    // Evitar múltiples ventanas de confirmación abiertas a la vez.
+    if (document.querySelector(".toast-confirm-overlay")) return;
+    callWindow("stopSessionFlow");
+  },
+  fullscreen: () => {
+    callWindow("toggleFullscreen");
+  },
+
+  bias_up: ({ silent } = {}) => {
+    if (callWindow("adjustWorkoutBias", 5) && !silent) showToast("Bias +5 W", "info", 900);
+  },
+  bias_down: ({ silent } = {}) => {
+    if (callWindow("adjustWorkoutBias", -5) && !silent) showToast("Bias −5 W", "info", 900);
+  },
+  bias_reset: ({ silent } = {}) => {
+    if (callWindow("resetWorkoutBias") && !silent) showToast("Bias restablecido", "info", 900);
+  },
+
+  toggle_elevation: () => callWindow("toggleWorkoutPanel", "elevation"),
+  toggle_upcoming: () => callWindow("toggleWorkoutPanel", "upcoming"),
+  toggle_progress: () => callWindow("toggleWorkoutPanel", "progress"),
+  cycle_layout: () => callWindow("cycleWorkoutLayout"),
+  compact_panels: () => callWindow("toggleCompactWorkoutPanels"),
+
+  fpv_zoom_in: ({ silent } = {}) => {
+    if (callWindow("changeFpvZoom", 1) && !silent) showToast("Zoom +", "info", 700);
+  },
+  fpv_zoom_out: ({ silent } = {}) => {
+    if (callWindow("changeFpvZoom", -1) && !silent) showToast("Zoom −", "info", 700);
+  },
+  cycle_map_engine: () => callWindow("cycleMapEngineFromZwift"),
+  toggle_orientation: () => callWindow("toggleMapOrientation"),
+  nav_left: () => callWindow("rotateMapView", -15),
+  nav_right: () => callWindow("rotateMapView", 15),
+
+  radio_play_pause: () => {
+    if (callWindow("radioTogglePlay")) showToast("Radio: play / pausa", "info", 800);
+  },
+  radio_mute: () => {
+    if (callWindow("radioToggleMute")) showToast("Radio: mute", "info", 800);
+  },
+  radio_next: () => {
+    if (callWindow("radioNext")) showToast("Radio: siguiente", "info", 800);
+  },
+  radio_prev: () => {
+    if (callWindow("radioPrev")) showToast("Radio: anterior", "info", 800);
+  },
+  radio_volume_up: ({ silent } = {}) => {
+    if (callWindow("radioVolumeUp") && !silent) showToast("Volumen +", "info", 800);
+  },
+  radio_volume_down: ({ silent } = {}) => {
+    if (callWindow("radioVolumeDown") && !silent) showToast("Volumen −", "info", 800);
+  },
+};
+
+function executeAction(actionId, context) {
+  if (!actionId || actionId === "none") return;
+  const handler = ACTION_HANDLERS[actionId];
+  if (!handler) {
+    console.warn(`[ZwiftClick] Acción desconocida: ${actionId}`, context);
+    return;
   }
+  try {
+    handler(context);
+  } catch (error) {
+    console.error(`[ZwiftClick] Error ejecutando la acción ${actionId}:`, error);
+  }
+}
+
+// --- Pulsación mantenida: repetición de acciones continuas ---
+const HOLD_REPEAT_DELAY_MS = 500;
+const HOLD_REPEAT_INTERVAL_MS = 450;
+const HOLD_MAX_DURATION_MS = 20000;
+
+// Solo se repiten acciones que ajustan un valor de forma continua.
+const REPEATABLE_ACTIONS = new Set([
+  "gear_up",
+  "gear_down",
+  "bias_up",
+  "bias_down",
+  "fpv_zoom_in",
+  "fpv_zoom_out",
+  "nav_left",
+  "nav_right",
+  "radio_volume_up",
+  "radio_volume_down",
+]);
+
+const activeHolds = new Map(); // "LEFT:PLUS" -> { delayTimer, repeatTimer, startedAt }
+
+function clearHold(key) {
+  const hold = activeHolds.get(key);
+  if (!hold) return;
+  if (hold.delayTimer) clearTimeout(hold.delayTimer);
+  if (hold.repeatTimer) clearInterval(hold.repeatTimer);
+  activeHolds.delete(key);
+}
+
+function stopAllHolds() {
+  for (const key of [...activeHolds.keys()]) clearHold(key);
+}
+
+function startHoldRepeat(side, button, actionId) {
+  const key = `${side}:${button}`;
+  clearHold(key);
+  const hold = { delayTimer: null, repeatTimer: null, startedAt: 0 };
+
+  const repeat = () => {
+    if (captureMode || Date.now() - hold.startedAt > HOLD_MAX_DURATION_MS) {
+      clearHold(key);
+      return;
+    }
+    executeAction(actionId, { side, button, silent: true });
+  };
+
+  hold.delayTimer = setTimeout(() => {
+    hold.delayTimer = null;
+    if (captureMode) {
+      clearHold(key);
+      return;
+    }
+    // Primera repetición a los 500 ms; después cada 450 ms.
+    hold.startedAt = Date.now();
+    executeAction(actionId, { side, button, silent: true });
+    hold.repeatTimer = setInterval(repeat, HOLD_REPEAT_INTERVAL_MS);
+  }, HOLD_REPEAT_DELAY_MS);
+
+  activeHolds.set(key, hold);
+}
+
+function handleButtonRelease(connectionSide, button) {
+  const physicalSide = BUTTON_SIDE[button] || connectionSide;
+  clearHold(`${physicalSide}:${button}`);
 }
 
 function handleButtonPress(side, button) {
   const conn = connections[side];
   if (!conn) return;
+  // El mando físico al que pertenece el botón manda sobre la conexión BLE.
+  const physicalSide = BUTTON_SIDE[button] || side;
   const now = Date.now();
-  if (isDuplicate(button, now)) return;
-  // Mapeo configurable (futuro): state.zwiftClickMapping[button] -> action
-  const mapping = (state.zwiftClickMapping && state.zwiftClickMapping[button]) || "default";
-  if (mapping === "default" || mapping === "gear_up") {
-    if (button === "PLUS") { defaultAction("PLUS"); return; }
+  if (isDuplicate(physicalSide, button, now)) return;
+  emitPress(physicalSide, button);
+  if (captureMode) return;
+  const mapping = getZwiftClickMapping();
+  const actionId = (mapping[physicalSide] && mapping[physicalSide][button]) || "none";
+  executeAction(actionId, { side: physicalSide, button });
+  // Pulsación corta: una sola acción. Mantener: repetición de acciones continuas.
+  if (REPEATABLE_ACTIONS.has(actionId)) {
+    startHoldRepeat(physicalSide, button, actionId);
   }
-  if (mapping === "gear_down" || (mapping === "default" && button === "MINUS")) {
-    if (button === "MINUS") { defaultAction("MINUS"); return; }
-  }
-  defaultAction(button);
 }
 
 async function connect(side) {
@@ -164,6 +546,9 @@ async function connect(side) {
     return false;
   }
   const conn = connections[side];
+  // Cada conexión vuelve a avisar de batería baja si corresponde.
+  conn.batteryWarned10 = false;
+  conn.batteryWarned5 = false;
   updateStatus(side, "CONECTANDO...");
   try {
     let device = null;
@@ -187,11 +572,14 @@ async function connect(side) {
     }
     conn.device = device;
     device.addEventListener("gattserverdisconnected", () => {
+      clearUnlockHintTimer(side);
+      stopAllHolds();
       conn.status = "DESCONECTADO";
       conn.device = null;
       conn.server = null;
       conn.asyncChar = null;
       conn.syncRx = null;
+      conn.pressed = new Set();
       updateStatus(side, "DESCONECTADO");
       showToast(`Zwift Click ${side} desconectado.`, "warning");
     });
@@ -244,13 +632,23 @@ async function connect(side) {
       if (msg.type === "buttons" && msg.mask !== null) {
         conn.lastMask = msg.mask;
         const pressed = maskToPressed(msg.mask);
-        if (pressed.length > 0) console.log("[ZwiftClick]", side, "pressed:", pressed.join(','));
-        for (const btn of pressed) {
+        const previous = conn.pressed || new Set();
+        conn.pressed = new Set(pressed);
+        const newlyPressed = pressed.filter((btn) => !previous.has(btn));
+        const released = [...previous].filter((btn) => !conn.pressed.has(btn));
+        if (newlyPressed.length > 0) {
+          conn.buttonPressCount = (conn.buttonPressCount || 0) + newlyPressed.length;
+          console.log("[ZwiftClick]", side, "pressed:", newlyPressed.join(','));
+        }
+        // Al soltar se detiene cualquier repetición de pulsación mantenida.
+        for (const btn of released) handleButtonRelease(side, btn);
+        for (const btn of newlyPressed) {
           handleButtonPress(side, btn);
         }
       } else if (msg.type === "battery") {
         conn.battery = msg.percent;
         updateBattery(side, msg.percent);
+        notifyLowBattery(side, msg.percent);
         console.log("[ZwiftClick]", side, "battery:", msg.percent + "%");
       }
     });
@@ -268,13 +666,17 @@ async function connect(side) {
     await syncRx.writeValueWithoutResponse(RIDEON);
     console.log("[ZwiftClick]", side, "handshake sent.");
 
+    conn.pressed = new Set();
     conn.status = "CONECTADO";
     updateStatus(side, "CONECTADO");
+    scheduleUnlockHint(side);
     showToast(`Zwift Click ${side} conectado: ${device.name || "dispositivo"}`, "success");
     return true;
   } catch (error) {
     console.error(`[ZwiftClick] Error conectando ${side}:`, error);
     if (conn) { conn.status = "DESCONECTADO"; }
+    clearUnlockHintTimer(side);
+    stopAllHolds();
     updateStatus(side, "DESCONECTADO");
     if (error && error.name === "NotFoundError" && String(error.message||"").includes("cancelled")) {
       showToast(`Conexión cancelada para Zwift Click ${side}.`, "info");
@@ -288,6 +690,8 @@ async function connect(side) {
 function disconnect(side) {
   const conn = connections[side];
   if (!conn) return;
+  clearUnlockHintTimer(side);
+  stopAllHolds();
   if (conn.device && conn.device.gatt && conn.device.gatt.connected) {
     try { conn.device.gatt.disconnect(); } catch (e) {}
   }
@@ -297,7 +701,10 @@ function disconnect(side) {
   conn.syncRx = null;
   conn.status = "DESCONECTADO";
   conn.battery = null;
+  conn.batteryWarned10 = false;
+  conn.batteryWarned5 = false;
   conn.lastMask = null;
+  conn.pressed = new Set();
   updateStatus(side, "DESCONECTADO");
   updateBattery(side, null);
   showToast(`Zwift Click ${side} desconectado.`, "info");
@@ -306,8 +713,19 @@ function disconnect(side) {
 function updateStatus(side, status) {
   const label = document.getElementById(`status-label-ZWIFT-${side}`);
   if (label) label.textContent = status;
+  const connected = status === "CONECTADO";
   const btn = document.getElementById(`btn-connect-ZWIFT-${side}`);
-  if (btn) btn.textContent = status === "CONECTADO" ? "Desconectar" : "Conectar";
+  if (btn) {
+    btn.textContent = connected ? "Desconectar" : "Conectar";
+    btn.className = connected ? "btn btn-danger btn-sm" : "btn btn-dark btn-sm";
+  }
+  // Misma apariencia que el resto de tarjetas de sensores.
+  const card = document.getElementById(`sensor-ZWIFT-${side}`);
+  if (card) {
+    card.className = connected
+      ? "glass-card sensor-card connected"
+      : "glass-card sensor-card disconnected";
+  }
   const conn = connections[side];
   if (conn) conn.status = status;
 }
@@ -317,8 +735,50 @@ function updateBattery(side, percent) {
   if (!el) return;
   if (percent === null || percent === undefined) {
     el.textContent = "";
-  } else {
-    el.textContent = `Batería: ${percent}%`;
+    el.style.color = "";
+    return;
+  }
+  const value = Number(percent);
+  if (!Number.isFinite(value)) {
+    el.textContent = "";
+    el.style.color = "";
+    return;
+  }
+  el.textContent = `Batería: ${Math.round(value)}%`;
+  el.style.color =
+    value <= LOW_BATTERY_CRITICAL_PERCENT
+      ? "#ef4444"
+      : value <= LOW_BATTERY_WARN_PERCENT
+        ? "#f59e0b"
+        : "";
+}
+
+function notifyLowBattery(side, percent) {
+  const conn = connections[side];
+  if (!conn) return;
+  const value = Number(percent);
+  if (!Number.isFinite(value)) return;
+  const sideName = side === "LEFT" ? "izquierdo" : "derecho";
+
+  if (value <= LOW_BATTERY_CRITICAL_PERCENT) {
+    if (conn.batteryWarned5) return;
+    conn.batteryWarned5 = true;
+    conn.batteryWarned10 = true;
+    showNotice(
+      `Batería crítica en el Click ${sideName}: ${Math.round(value)}%. Cámbiale la pila ya para no quedarte sin cambios.`,
+      "Aceptar",
+      "danger",
+    );
+    return;
+  }
+
+  if (value <= LOW_BATTERY_WARN_PERCENT && !conn.batteryWarned10) {
+    conn.batteryWarned10 = true;
+    showNotice(
+      `Batería baja en el Click ${sideName}: ${Math.round(value)}%. Cámbiale la pila antes de la próxima sesión.`,
+      "Aceptar",
+      "warning",
+    );
   }
 }
 
@@ -331,8 +791,31 @@ export function disconnectAll() {
   disconnect("RIGHT");
 }
 
+// Migra el mapeo plano antiguo al primer usuario que abra la app.
+function migrateLegacyMappingIfNeeded() {
+  const userKey = state.currentUser?.uuid || state.currentUser?.id;
+  const byUser = state.zwiftClickMappingByUser || {};
+  const legacy = state.zwiftClickMapping;
+  if (
+    !userKey ||
+    byUser[userKey] ||
+    Object.keys(byUser).length > 0 ||
+    !legacy ||
+    legacy.LEFT ||
+    legacy.RIGHT
+  ) {
+    return;
+  }
+  const normalized = normalizeZwiftClickMapping(legacy);
+  byUser[userKey] = normalized;
+  state.zwiftClickMappingByUser = byUser;
+  state.zwiftClickMapping = normalized;
+  saveStateToLocalStorage();
+}
+
 // Auto-wire buttons
 export function initZwiftClick() {
+  migrateLegacyMappingIfNeeded();
   for (const side of ["LEFT", "RIGHT"]) {
     const btn = document.getElementById(`btn-connect-ZWIFT-${side}`);
     if (btn) {
@@ -349,20 +832,4 @@ export function initZwiftClick() {
   window.connectZwiftClick = connect;
   window.disconnectZwiftClick = disconnect;
   window.zwiftClickConnections = connections;
-}
-
-// Inicializar mapeo por defecto en state
-if (!state.zwiftClickMapping) {
-  state.zwiftClickMapping = {
-    PLUS: "gear_up",
-    MINUS: "gear_down",
-    A: "pause",
-    B: "stop",
-    Y: "toggle_elevation",
-    Z: "toggle_layout",
-    UP: "bias_up",
-    DOWN: "bias_down",
-    LEFT: "nav_left",
-    RIGHT: "nav_right",
-  };
 }
