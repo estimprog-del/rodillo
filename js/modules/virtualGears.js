@@ -87,15 +87,26 @@ export function calculateVirtualResistanceSlope(terrainSlope, gear) {
 
   return virtualSlope;
 }
-export function formatVirtualGear(gear) {
+export function formatVirtualGear(gear, chainring = null, cog = null) {
   const selectedGear = clampVirtualGear(gear);
-  return `Marcha: ${selectedGear} / ${VIRTUAL_GEAR_COUNT} · ${getVirtualGearLabel(selectedGear)}`;
+  const ref = formatVirtualGearReference(chainring, cog);
+  return ref
+    ? `Marcha: ${selectedGear} / ${VIRTUAL_GEAR_COUNT} · Ref. ${ref}`
+    : `Marcha: ${selectedGear} / ${VIRTUAL_GEAR_COUNT}`;
 }
 
-export function formatVirtualGearLines(gear) {
+export function formatVirtualGearReference(chainring, cog) {
+  const ch = Number(chainring);
+  const cg = Number(cog);
+  if (!Number.isFinite(ch) || !Number.isFinite(cg) || ch < 20 || ch > 60 || cg < 10 || cg > 24) return "";
+  return `${Math.round(ch)}x${Math.round(cg)}`;
+}
+
+export function formatVirtualGearLines(gear, chainring = null, cog = null) {
   const selectedGear = clampVirtualGear(gear);
+  const ref = formatVirtualGearReference(chainring, cog);
   return {
-    number: `Marcha:`,
-    ratio: `${selectedGear}/${VIRTUAL_GEAR_COUNT}  ${getVirtualGearLabel(selectedGear)}`,
+    number: `Marcha ${selectedGear} / ${VIRTUAL_GEAR_COUNT}`,
+    ratio: ref ? `Ref. ${ref}` : "",
   };
 }

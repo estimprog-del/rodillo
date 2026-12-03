@@ -262,6 +262,8 @@ export function bindEvents(handlers) {
           const googleAutoSyncCheckbox = document.getElementById("setting-google-auto-sync");
           if (googleAutoSyncCheckbox) googleAutoSyncCheckbox.checked = state.googleAutoSync !== false;
           document.getElementById("setting-initial-virtual-gear").value = state.initialVirtualGear || DEFAULT_VIRTUAL_GEAR;
+          document.getElementById("setting-virtual-chainring").value = state.virtualGearChainring ?? "";
+          document.getElementById("setting-virtual-cog").value = state.virtualGearCog ?? "";
           document.getElementById("setting-virtual-slope-min").value = state.virtualSlopeMin;
           document.getElementById("setting-virtual-slope-max").value = state.virtualSlopeMax;
           document.getElementById("setting-descent-sim-threshold").value = state.descentSimThreshold;
@@ -338,6 +340,12 @@ export function bindEvents(handlers) {
         state.initialVirtualGear = Number.isFinite(initialVirtualGear)
           ? clampVirtualGear(initialVirtualGear)
           : DEFAULT_VIRTUAL_GEAR;
+        const chainringRaw = document.getElementById("setting-virtual-chainring").value;
+        const cogRaw = document.getElementById("setting-virtual-cog").value;
+        const chainring = Number(chainringRaw);
+        const cog = Number(cogRaw);
+        state.virtualGearChainring = chainringRaw !== "" && Number.isFinite(chainring) && chainring >= 20 && chainring <= 60 ? Math.round(chainring) : null;
+        state.virtualGearCog = cogRaw !== "" && Number.isFinite(cog) && cog >= 10 && cog <= 24 ? Math.round(cog) : null;
         const virtualSlopeMin = Number(document.getElementById("setting-virtual-slope-min").value);
         const virtualSlopeMax = Number(document.getElementById("setting-virtual-slope-max").value);
         if (
@@ -357,6 +365,9 @@ export function bindEvents(handlers) {
           state.descentSimThreshold = descentSimThreshold;
         }
         saveStateToLocalStorage();
+        if (typeof window.updateVirtualGearDisplay === "function") {
+          window.updateVirtualGearDisplay();
+        }
         if (typeof window.applyWorkoutLayout === "function") {
           window.applyWorkoutLayout();
         }

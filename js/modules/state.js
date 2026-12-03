@@ -94,6 +94,8 @@ export const state = {
   virtualGearByUser: {},
   virtualGearsEnabled: true,
   initialVirtualGear: DEFAULT_VIRTUAL_GEAR,
+  virtualGearChainring: null,
+  virtualGearCog: null,
   virtualSlopeMin: -15,
   virtualSlopeMax: 20,
   descentSimThreshold: -3,
@@ -139,6 +141,8 @@ export function saveStateToLocalStorage() {
     virtualGearByUser: state.virtualGearByUser,
     virtualGearsEnabled: state.virtualGearsEnabled,
     initialVirtualGear: state.initialVirtualGear,
+    virtualGearChainring: state.virtualGearChainring,
+    virtualGearCog: state.virtualGearCog,
     virtualSlopeMin: state.virtualSlopeMin,
     virtualSlopeMax: state.virtualSlopeMax,
     descentSimThreshold: state.descentSimThreshold,
@@ -229,6 +233,10 @@ export function loadStateFromLocalStorage() {
     state.initialVirtualGear = Number.isFinite(Number(parsed.initialVirtualGear))
       ? clampVirtualGear(parsed.initialVirtualGear)
       : DEFAULT_VIRTUAL_GEAR;
+    const chainring = Number(parsed.virtualGearChainring);
+    const cog = Number(parsed.virtualGearCog);
+    state.virtualGearChainring = Number.isFinite(chainring) && chainring >= 20 && chainring <= 60 ? Math.round(chainring) : null;
+    state.virtualGearCog = Number.isFinite(cog) && cog >= 10 && cog <= 24 ? Math.round(cog) : null;
     state.virtualGear = userKey && state.virtualGearByUser[userKey]
       ? clampVirtualGear(state.virtualGearByUser[userKey])
       : DEFAULT_VIRTUAL_GEAR;

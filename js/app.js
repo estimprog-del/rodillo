@@ -2703,11 +2703,14 @@ function updateRouteSimulation(currentDistKm) {
   }
 
 function updateVirtualGearDisplay() {
-  const gearLines = formatVirtualGearLines(state.virtualGear);
+  const gearLines = formatVirtualGearLines(state.virtualGear, state.virtualGearChainring, state.virtualGearCog);
   const gearNumEl = document.getElementById("metrics-gear-number");
   const gearRatioEl = document.getElementById("metrics-gear-ratio");
   if (gearNumEl) gearNumEl.textContent = gearLines.number;
-  if (gearRatioEl) gearRatioEl.textContent = gearLines.ratio;
+  if (gearRatioEl) {
+    gearRatioEl.textContent = gearLines.ratio;
+    gearRatioEl.style.display = gearLines.ratio ? "" : "none";
+  }
 }
 
 function updateVirtualGearVisibility() {
@@ -2716,6 +2719,7 @@ function updateVirtualGearVisibility() {
 }
 
 window.changeVirtualGear = changeVirtualGear;
+window.updateVirtualGearDisplay = updateVirtualGearDisplay;
 window.togglePause = togglePause;
 function changeVirtualGear(delta) {
   if (!state.virtualGearsEnabled) return;
