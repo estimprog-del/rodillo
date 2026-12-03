@@ -32,9 +32,9 @@
             async
             src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="
             crossorigin="anonymous"
-        ></script>
-      <script type="module" crossorigin src="/rodillo/assets/index-QrkeN31O.js"></script>
-      <link rel="stylesheet" crossorigin href="/rodillo/assets/index-C4HRCXE3.css">
+        ></script>
+      <script type="module" crossorigin src="/rodillo/assets/index-DH5qKsmG.js"></script>
+      <link rel="stylesheet" crossorigin href="/rodillo/assets/index-Dcu4mGid.css">
     </head>
     <body>
         <!-- 1. SCREEN: USER SELECTION -->
@@ -210,7 +210,7 @@
                             <h3 class="mode-title">ENTRENAMIENTO ERG</h3>
                             <p class="mode-desc">
                                 Entrenamientos estructurados por potencia objetivo (% FTP / W).
-                                Carga archivos .zwo o .erg y el rodillo ajustará la resistencia automáticamente.
+                                Carga archivos .zwo, .erg o .mrc y el rodillo ajustará la resistencia automáticamente.
                             </p>
                         </div>
                         <span
@@ -317,7 +317,7 @@
             <div class="page-heading-row">
                 <div>
                     <h2>Entrenamientos Estructurados (Modo ERG)</h2>
-                    <p class="help-intro">Elige un entrenamiento de la biblioteca o importa tus propios archivos <strong>.zwo</strong> o <strong>.erg</strong>. El rodillo ajustará automáticamente la resistencia en cada bloque.</p>
+                    <p class="help-intro">Elige un entrenamiento de la biblioteca o importa tus propios archivos <strong>.zwo</strong>, <strong>.erg</strong> o <strong>.mrc</strong>. El rodillo ajustará automáticamente la resistencia en cada bloque.</p>
                 </div>
                 <button class="btn btn-dark page-heading-back" id="btn-workouts-back">← Volver</button>
             </div>
@@ -329,7 +329,7 @@
                     <option value="user">Mis entrenamientos importados</option>
                 </select>
                 <input type="file" id="workout-file-input" accept=".zwo,.erg,.mrc,.xml" hidden />
-                <button class="btn btn-primary" id="btn-import-workout" type="button">＋ Importar archivo (.zwo / .erg)</button>
+                <button class="btn btn-primary" id="btn-import-workout" type="button">＋ Importar archivo (.zwo / .erg / .mrc)</button>
                 <button class="btn btn-secondary" id="btn-create-workout" type="button">＋ Crear entrenamiento</button>
                 <span id="workout-library-status" role="status" aria-live="polite"></span>
             </div>
@@ -380,7 +380,7 @@
             </div>
         </div>
 
-        <!-- 3. SCREEN: HELP -->
+                <!-- 3. SCREEN: HELP -->
         <div id="screen-help" class="screen">
             <div class="page-heading-row">
                 <h2>Información y guía de uso</h2>
@@ -388,121 +388,858 @@
             </div>
             <p class="help-intro">
                 RodilloInt es una aplicación web para entrenar en interior,
-                simular rutas y guardar la evolución de tus sesiones.
+                simular rutas y guardar la evolución de tus sesiones. No es
+                obligatorio instalar nada ni crear una cuenta: tus datos se
+                guardan en este navegador salvo que actives Google Drive.
             </p>
-            <div class="help-grid">
-                <article class="glass-card help-card">
-                    <h3>¿Para qué sirve?</h3>
-                    <p>Permite registrar velocidad, distancia, potencia, cadencia, pulso, desnivel y tiempo durante el entrenamiento.</p>
-                    <p>Los datos se guardan en este navegador y se asocian al perfil activo.</p>
-                </article>
-                <article class="glass-card help-card">
-                    <h3>Tipos de uso</h3>
-                    <p><strong>Nueva sesión:</strong> carga un GPX/TCX y sigue la ruta con el cambio automático de pendiente.</p>
-                    <p><strong>Sesión manual:</strong> entrena sin ruta y ajusta pendiente o potencia.</p>
-                    <p><strong>Entrenamiento ERG:</strong> sigue bloques estructurados de potencia; con un rodillo compatible conectado, la app ajusta la resistencia al objetivo.</p>
-                    <p><strong>Rodillo tradicional:</strong> registra los sensores sin controlar la resistencia.</p>
-                    <p><strong>Rodillo Virtual:</strong> prueba la aplicación sin sensores físicos.</p>
-                </article>
-                <article class="glass-card help-card">
-                    <h3>Primeros pasos</h3>
-                    <ol>
-                        <li>Crea o selecciona un perfil.</li>
-                        <li>Revisa peso, FTP y frecuencia cardíaca máxima.</li>
-                        <li>Elige un modo de entrenamiento.</li>
-                        <li>Conecta los sensores o activa el Rodillo Virtual.</li>
-                        <li>Inicia la sesión y espera la cuenta atrás si está configurada.</li>
-                    </ol>
-                </article>
-                <article class="glass-card help-card">
-                    <h3>Entrenamientos ERG</h3>
-                    <p>En <strong>Entrenamientos ERG</strong> puedes elegir un entrenamiento predefinido, importar archivos <strong>.zwo</strong> (Zwift) o <strong>.erg/.mrc</strong> (Computrainer), o crear uno propio.</p>
-                    <p>El editor permite añadir bloques y grupos repetidos, definir duración, potencia en <strong>% FTP o vatios</strong> y consultar el perfil antes de guardarlo.</p>
-                    <p>Puedes editar tus entrenamientos personalizados o copiar uno para modificar la copia; los predefinidos permanecen intactos. También puedes exportar tus entrenamientos personalizados a ZWO.</p>
-                    <p>Selecciona el entrenamiento y prepara la sesión. Durante el entrenamiento verás el bloque actual, el siguiente, el tiempo restante y tu potencia frente al objetivo. Al finalizar, el resumen muestra la adherencia al objetivo cuando hay lecturas de potencia.</p>
-                </article>
-                <article class="glass-card help-card">
-                    <h3>Ajustes importantes</h3>
-                    <p>En <strong>⚙️ Ajustes</strong> puedes elegir el mapa 2D/3D aéreo/FPV, la orientación Norte/Ruta, el diseño de pantalla y el tamaño del texto. En FPV, la cámara sigue el recorrido; puedes ajustar el zoom con los controles o las teclas + y −.</p>
-                    <p>También puedes configurar marchas virtuales, límites de pendiente, realismo, suavizado de sensores, zonas de potencia, el inicio al detectar movimiento y mostrar el fantasma de tu mejor sesión anterior en rutas.</p>
-                </article>
-                <article class="glass-card help-card">
-                    <h3>Durante la sesión</h3>
-                    <p>La ficha <strong>Progreso Ruta</strong> muestra lo recorrido, lo restante y el desnivel. <strong>Prox 500m</strong> sirve de referencia para la pendiente próxima.</p>
-                    <p>Puedes pausar, reanudar, finalizar y cambiar de marcha desde la pantalla. En rutas, la sesión puede pausarse automáticamente si deja de detectar movimiento y reanudarse al volver a pedalear. La distancia y la velocidad media se calculan con el tiempo activo.</p>
-                    <p>Los indicadores superiores muestran conexión y recepción reciente: el contorno naranja avisa si un sensor conectado lleva más de cinco segundos sin enviar datos.</p>
-                </article>
-                <article class="glass-card help-card">
-                    <h3>Historial y progreso</h3>
-                    <p>Desde el historial puedes consultar sesiones, repetir rutas, renombrarlas y exportarlas a CSV. La pantalla Progreso muestra la evolución acumulada del perfil.</p>
-                </article>
-                <article class="glass-card help-card">
-                    <h3>Backups y recuperación</h3>
-                    <p>En Ajustes puedes descargar el backup completo, exportar perfiles, historial, una sesión o la telemetría CSV. También puedes activar la descarga automática al finalizar cada sesión o guardar un backup desde el resumen.</p>
-                    <p>El backup completo incluye perfiles, sesiones, telemetría, preferencias y tus rutas GPX/TCX guardadas. Antes de restaurar se ofrece descargar una copia actual y se muestra cuántos registros se añadirán o reemplazarán. Los backups no están cifrados y se descargan en la carpeta configurada por el navegador; guárdalos de forma segura.</p>
-                </article>
-                <article class="glass-card help-card">
-                    <h3>Mando remoto</h3>
-                    <p>Abre el mando desde el botón 📱 de la sesión y escanea el código QR con otro dispositivo conectado a la misma red local. Permite subir o bajar marcha, pausar, reanudar y finalizar.</p>
-                    <p>El mando necesita Internet para comunicarse mediante Ably y la pantalla de la sesión debe mantenerse abierta mientras lo uses. Si los controles no responden, abre una sala nueva y recarga ambos dispositivos.</p>
-                </article>
-                <article class="glass-card help-card">
-                    <h3>Si algo no funciona</h3>
-                    <ul>
-                        <li>Usa Chrome o Edge para Bluetooth.</li>
-                        <li>Comprueba los permisos Bluetooth del navegador.</li>
-                        <li>Activa el Rodillo Virtual para comprobar la aplicación sin sensores.</li>
-                        <li>Si el mando no responde, abre una sala nueva y recarga ambos dispositivos.</li>
-                        <li>No borres los datos del sitio si quieres conservar perfiles e historial.</li>
-                    </ul>
-                </article>
-                <article class="glass-card help-card">
-                    <h3>Privacidad y datos</h3>
-                    <p>Consulta cómo se guardan los datos y cambia tu elección sobre analítica opcional.</p>
-                    <button class="btn btn-dark" id="btn-open-privacy" type="button">🔒 Ver privacidad y preferencias</button>
-                    <p style="margin-top: 8px; font-size: 13px;">
-                        <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad (página pública)</a>
-                    </p>
-                </article>
-                <article class="glass-card help-card">
-                    <h3>Cambiar de cuenta Google a usuario local</h3>
-                    <p>Si quieres usar la app sin sesión de Google o cambiar de cuenta:</p>
-                    <ol>
-                        <li><strong>Hacer backup de tus datos (recomendado):</strong>
-                            <ul>
-                                <li>Entra con tu cuenta Google en la app.</li>
-                                <li>Ve a Ajustes → Google Drive.</li>
-                                <li>Pulsa "Exportar backup completo (JSON)".</li>
-                                <li>Se descargará un archivo <strong>rodilloint-backup.json</strong> en tu computador.</li>
-                                <li>Guarda este archivo en un lugar seguro (escritorio, documentos).</li>
-                                <li><strong>Nota:</strong> Este archivo contiene tus rutas GPX/TCX e historial, pero NO tus datos de cuenta Google.</li>
-                            </ul>
-                        </li>
-                        <li><strong>Eliminar datos de Drive y cambiar a usuario local:</strong>
-                            <ul>
-                                <li>Dale clic en "Eliminar datos Drive" (botón rojo en Ajustes).</li>
-                                <li>Confirma la eliminación.</li>
-                                <li>Cierra completamente el navegador (Chrome/Edge) y espera 30 segundos.</li>
-                                <li>Abre el navegador de nuevo y vuelve a la app.</li>
-                                <li>La app funcionará automáticamente como "Usuario local".</li>
-                                <li>No verás más pedidos para conectar cuenta de Google.</li>
-                            </ul>
-                        </li>
-                        <li><strong>Restaurar tus datos (opcional):</strong>
-                            <ul>
-                                <li>Ve a Ajustes → Google Drive.</li>
-                                <li>Pulsa "Restaurar backup...".</li>
-                                <li>Selecciona el archivo <strong>rodilloint-backup.json</strong> que guardaste en el paso 1.</li>
-                                <li>Tus rutas GPX, historial y configuraciones volverán a cargarse en el usuario local.</li>
-                            </ul>
-                        </li>
-                    </ol>
-                    <p><strong>⚠️ Si no hiciste el backup antes:</strong> Tus datos de actividad se borrarán permanentemente de Google Drive al eliminar. La app volverá a modo local, pero sin tu historial previo.</p>
-                </article>
+            <p class="help-meta">
+                Guía actualizada en diciembre de 2026 · Versión 1.6.0
+            </p>
+
+            <section class="glass-card help-status" aria-labelledby="help-status-title">
+                <div class="help-status-head">
+                    <div>
+                        <h3 id="help-status-title">Comprueba tu navegador</h3>
+                        <p class="help-status-subtitle">
+                            Esta comprobación se hace en tu dispositivo y no envía
+                            ningún dato.
+                        </p>
+                    </div>
+                    <div class="help-status-actions">
+                        <button class="btn btn-dark btn-sm" id="btn-help-check" type="button">
+                            Comprobar de nuevo
+                        </button>
+                        <button class="btn btn-secondary btn-sm" id="btn-help-open-diagnostics" type="button">
+                            Abrir diagnóstico Bluetooth
+                        </button>
+                    </div>
+                </div>
+                <dl class="help-status-list">
+                    <div>
+                        <dt>Navegador</dt>
+                        <dd id="help-status-browser">—</dd>
+                    </div>
+                    <div>
+                        <dt>Conexión segura</dt>
+                        <dd id="help-status-secure">—</dd>
+                    </div>
+                    <div>
+                        <dt>Web Bluetooth</dt>
+                        <dd id="help-status-api">—</dd>
+                    </div>
+                </dl>
+                <p class="help-callout" id="help-status-note" hidden></p>
+            </section>
+
+            <nav class="help-toc" aria-label="Contenido de la guía">
+                <span class="help-toc-label">Ir a:</span>
+                <a href="#help-requisitos">Requisitos</a>
+                <a href="#help-primeros-pasos">Primeros pasos</a>
+                <a href="#help-sensores">Sensores y mandos</a>
+                <a href="#help-modos">Modos y marchas</a>
+                <a href="#help-sesion">Durante la sesión</a>
+                <a href="#help-datos">Datos y copias</a>
+                <a href="#help-problemas">Problemas</a>
+                <a href="#help-novedades">Novedades</a>
+                <div class="help-toc-actions">
+                    <button class="btn btn-dark btn-sm" id="btn-help-expand-all" type="button">
+                        Abrir todo
+                    </button>
+                    <button class="btn btn-dark btn-sm" id="btn-help-collapse-all" type="button">
+                        Cerrar todo
+                    </button>
+                </div>
+            </nav>
+
+            <div class="help-sections">
+                <details class="glass-card help-section" id="help-requisitos">
+                    <summary>
+                        <span class="help-section-icon" aria-hidden="true">✅</span>
+                        Qué es y qué necesitas
+                    </summary>
+                    <div class="help-section-body">
+                        <p>
+                            RodilloInt registra velocidad, distancia, potencia,
+                            cadencia, pulso, desnivel y tiempo; simula rutas
+                            GPX/TCX, ejecuta entrenamientos ERG y guarda el
+                            historial por perfil. También puede funcionar sin
+                            sensores con el <strong>Rodillo Virtual</strong>.
+                        </p>
+
+                        <h4>Compatibilidad con Bluetooth</h4>
+                        <div class="help-table-wrap">
+                            <table class="help-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Dispositivo</th>
+                                        <th scope="col">Navegador recomendado</th>
+                                        <th scope="col">Web Bluetooth</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Android</td>
+                                        <td>Chrome, Edge, Opera o Samsung Internet (según versión)</td>
+                                        <td class="is-ok">Sí</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Windows, macOS o ChromeOS</td>
+                                        <td>Chrome, Edge u Opera</td>
+                                        <td class="is-ok">Sí</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Linux</td>
+                                        <td>Chrome / Chromium</td>
+                                        <td>Según versión*</td>
+                                    </tr>
+                                    <tr>
+                                        <td>iPhone / iPad</td>
+                                        <td>Bluefy o WebBLE</td>
+                                        <td class="is-ok">Sí, con HTTPS</td>
+                                    </tr>
+                                    <tr>
+                                        <td>iPhone / iPad</td>
+                                        <td>Safari, Chrome o Firefox</td>
+                                        <td class="is-warn">No</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Ordenador</td>
+                                        <td>Firefox o Safari</td>
+                                        <td class="is-warn">No</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Cualquier equipo</td>
+                                        <td>Rodillo Virtual (sin sensores)</td>
+                                        <td class="is-ok">No hace falta</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="help-fineprint">
+                            * En Linux, Web Bluetooth puede requerir activar la
+                            función experimental del navegador.
+                        </p>
+
+                        <div class="help-callout warn">
+                            <strong>HTTPS es obligatorio para los sensores.</strong>
+                            Web Bluetooth solo funciona en una página segura
+                            (<code>https://</code> o <code>localhost</code>). Una
+                            dirección <code>http://192.168.x.x</code> no sirve
+                            para conectar el rodillo, aunque sí para el mando
+                            remoto en desarrollo.
+                        </div>
+
+                        <div class="help-callout">
+                            <strong>iPhone / iPad:</strong> Safari no incluye Web
+                            Bluetooth. Abre esta misma página en
+                            <a href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055" target="_blank" rel="noopener noreferrer">Bluefy</a>
+                            (gratis) usando una dirección HTTPS. WebBLE es otra
+                            alternativa.
+                        </div>
+
+                        <h4>Requisitos y conexión a Internet</h4>
+                        <ul>
+                            <li>Navegador compatible y actualizado.</li>
+                            <li>Bluetooth activado y permisos concedidos.</li>
+                            <li>
+                                Internet solo para mapas, radio/podcasts, Google
+                                Drive, mando remoto y anuncios. La sesión y los
+                                sensores funcionan sin conexión.
+                            </li>
+                            <li>
+                                No hace falta cuenta. Los perfiles, sesiones y
+                                ajustes se guardan en este navegador.
+                            </li>
+                            <li>
+                                Puedes instalarla como app desde el menú del
+                                navegador en Android u ordenador. En iPhone/iPad,
+                                para Bluetooth sigue usando Bluefy.
+                            </li>
+                        </ul>
+                    </div>
+                </details>
+
+                <details class="glass-card help-section" id="help-primeros-pasos">
+                    <summary>
+                        <span class="help-section-icon" aria-hidden="true">🚀</span>
+                        Primeros pasos
+                    </summary>
+                    <div class="help-section-body">
+                        <ol class="help-steps">
+                            <li>
+                                Abre la app con <strong>HTTPS</strong> (o
+                                <code>localhost</code>) y comprueba el estado del
+                                navegador en la tarjeta superior.
+                            </li>
+                            <li>
+                                Crea o selecciona un perfil y revisa peso,
+                                <strong>FTP</strong> y frecuencia cardíaca máxima.
+                            </li>
+                            <li>
+                                Entra en <strong>Sensores</strong> y conecta el
+                                rodillo, el pulsómetro, el potenciómetro o el
+                                sensor de velocidad/cadencia. Si no tienes
+                                sensores, activa el <strong>Rodillo Virtual</strong>.
+                            </li>
+                            <li>Elige un modo de entrenamiento en el inicio.</li>
+                            <li>
+                                Ajusta cuenta atrás, aviso de seguridad, marchas,
+                                diseño de pantalla y mapa si lo necesitas.
+                            </li>
+                            <li>
+                                Inicia la sesión y mantén la pestaña abierta. En
+                                navegadores compatibles la pantalla se mantiene
+                                activa.
+                            </li>
+                            <li>
+                                Al terminar, revisa el resumen y exporta o haz un
+                                backup si quieres conservar una copia.
+                            </li>
+                        </ol>
+                        <div class="help-callout">
+                            <strong>Consejo:</strong> si es tu primera vez, prueba
+                            una sesión corta con el Rodillo Virtual. Así
+                            compruebas la interfaz, el mapa y el resumen sin
+                            depender de sensores.
+                        </div>
+                    </div>
+                </details>
+
+                <details class="glass-card help-section" id="help-sensores">
+                    <summary>
+                        <span class="help-section-icon" aria-hidden="true">📡</span>
+                        Sensores y mandos
+                    </summary>
+                    <div class="help-section-body">
+                        <h4>Sensores compatibles</h4>
+                        <div class="help-table-wrap">
+                            <table class="help-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Sensor</th>
+                                        <th scope="col">Estándar</th>
+                                        <th scope="col">Qué aporta</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Rodillo controlable</td>
+                                        <td>FTMS</td>
+                                        <td>Resistencia, potencia, cadencia y velocidad</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Pulsómetro</td>
+                                        <td>Heart Rate</td>
+                                        <td>Pulso en tiempo real</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Potenómetro</td>
+                                        <td>Cycling Power</td>
+                                        <td>Potencia y cadencia</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Velocidad / cadencia</td>
+                                        <td>CSC</td>
+                                        <td>Velocidad y cadencia</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h4>Consejos de conexión</h4>
+                        <ul>
+                            <li>Conecta los sensores de uno en uno desde <strong>Sensores</strong>.</li>
+                            <li>
+                                Acepta los permisos del navegador y del sistema.
+                                En Android puede pedirse el permiso de
+                                dispositivos cercanos o ubicación.
+                            </li>
+                            <li>
+                                Despierta el sensor: en algunos rodillos hay que
+                                pedalear unos segundos para que anuncien FTMS.
+                            </li>
+                            <li>
+                                Cierra Zwift u otras apps que puedan tener el
+                                rodillo conectado. Normalmente un rodillo solo
+                                acepta una conexión a la vez.
+                            </li>
+                            <li>
+                                El contorno naranja de un indicador avisa de que
+                                un sensor conectado lleva más de cinco segundos
+                                sin enviar datos.
+                            </li>
+                            <li>
+                                En <strong>Bluefy/WebBLE</strong> se muestran todos
+                                los dispositivos por defecto. En otros
+                                navegadores, activa <strong>“Mostrar todos los
+                                dispositivos”</strong> en el diagnóstico si el
+                                rodillo no aparece con el filtro normal.
+                            </li>
+                        </ul>
+
+                        <div class="help-callout">
+                            <strong>Si el rodillo no aparece:</strong> activa
+                            “Mostrar todos los dispositivos”, pedalea unos
+                            segundos, comprueba que no esté conectado a otra app
+                            y vuelve a intentarlo. El panel
+                            <strong>Diagnóstico Bluetooth</strong> muestra el
+                            navegador, HTTPS, Web Bluetooth, el permiso, el estado
+                            de cada sensor y el último error. Usa
+                            <strong>Copiar informe</strong> si necesitas ayuda.
+                        </div>
+
+                        <h4>Mandos Zwift Click v2</h4>
+                        <p>
+                            Son dos pods independientes de cinco botones. Conecta
+                            el <strong>izquierdo</strong> y el <strong>derecho</strong>
+                            por separado y pulsa cualquier botón para que se
+                            despierten y anuncien. El mapeo se guarda por perfil.
+                        </p>
+                        <div class="help-two-col">
+                            <div class="help-subcard">
+                                <h5>Mando izquierdo</h5>
+                                <div class="help-table-wrap">
+                                    <table class="help-table help-table-compact">
+                                        <thead>
+                                            <tr><th scope="col">Botón</th><th scope="col">Acción por defecto</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr><td>UP ▲</td><td>Zoom FPV +</td></tr>
+                                            <tr><td>DOWN ▼</td><td>Zoom FPV −</td></tr>
+                                            <tr><td>LEFT ◀</td><td>Girar vista a la izquierda</td></tr>
+                                            <tr><td>RIGHT ▶</td><td>Girar vista a la derecha</td></tr>
+                                            <tr><td>MINUS</td><td>Bajar marcha</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="help-subcard">
+                                <h5>Mando derecho</h5>
+                                <div class="help-table-wrap">
+                                    <table class="help-table help-table-compact">
+                                        <thead>
+                                            <tr><th scope="col">Botón</th><th scope="col">Acción por defecto</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr><td>PLUS</td><td>Subir marcha</td></tr>
+                                            <tr><td>A</td><td>Pausa / Reanudar</td></tr>
+                                            <tr><td>B</td><td>Finalizar sesión</td></tr>
+                                            <tr><td>Y</td><td>Mostrar/ocultar panel de elevación</td></tr>
+                                            <tr><td>Z</td><td>Cambiar diseño de pantalla</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <ul>
+                            <li>
+                                En <strong>Ajustes → Mandos Zwift Click</strong>
+                                puedes asignar otra acción a cada botón: marchas,
+                                pausa/finalizar, bias ERG, paneles, mapa o radio.
+                            </li>
+                            <li>Mantén pulsado un botón para repetir la acción.</li>
+                            <li>
+                                Si no quieres finalizar la sesión por accidente,
+                                reasigna el botón <strong>B</strong>.
+                            </li>
+                            <li>
+                                La batería aparece en la ficha del mando. La app
+                                avisa al <strong>10 %</strong> y al
+                                <strong>5 %</strong>.
+                            </li>
+                            <li>
+                                Si un mando conecta pero no responde, abre Zwift
+                                una vez ese día: el Click v2 se desbloquea con
+                                Zwift y vuelve a bloquearse cada ~24 h. Si el
+                                Pinganillo está activo, también lo avisa por voz.
+                            </li>
+                        </ul>
+                    </div>
+                </details>
+
+                <details class="glass-card help-section" id="help-modos">
+                    <summary>
+                        <span class="help-section-icon" aria-hidden="true">🚴</span>
+                        Modos y marchas
+                    </summary>
+                    <div class="help-section-body">
+                        <div class="help-two-col">
+                            <div class="help-subcard">
+                                <h5>Nueva sesión (ruta)</h5>
+                                <p>
+                                    Carga un GPX/TCX o elige una ruta guardada. El
+                                    rodillo cambia la pendiente según el recorrido.
+                                    Puedes marcar rutas favoritas y usar el
+                                    fantasma de tu mejor sesión.
+                                </p>
+                            </div>
+                            <div class="help-subcard">
+                                <h5>Sesión manual</h5>
+                                <p>
+                                    Entrena sin ruta y ajusta la pendiente o la
+                                    potencia desde los controles de la pantalla.
+                                </p>
+                            </div>
+                            <div class="help-subcard">
+                                <h5>Entrenamiento ERG</h5>
+                                <p>
+                                    Sigue bloques estructurados por potencia
+                                    objetivo. Con un rodillo compatible, la app
+                                    ajusta la resistencia automáticamente.
+                                </p>
+                            </div>
+                            <div class="help-subcard">
+                                <h5>Rodillo tradicional</h5>
+                                <p>
+                                    Registra los sensores externos sin controlar
+                                    la resistencia del rodillo.
+                                </p>
+                            </div>
+                            <div class="help-subcard">
+                                <h5>Rodillo Virtual</h5>
+                                <p>
+                                    Simula la sesión sin sensores físicos. Sirve
+                                    para probar la app en cualquier navegador.
+                                </p>
+                            </div>
+                        </div>
+
+                        <h4>Marchas virtuales</h4>
+                        <p>
+                            Hay <strong>22 marchas</strong>: la 1 es la más
+                            suave, la 22 la más dura y la <strong>11 es
+                            neutra</strong>. La marcha inicial se configura en
+                            Ajustes y la ficha de marchas se puede ocultar.
+                        </p>
+                        <ul>
+                            <li>
+                                En simulación de ruta, la marcha modifica la
+                                pendiente equivalente que se envía al rodillo.
+                            </li>
+                            <li>
+                                En ERG manda la potencia objetivo del
+                                entrenamiento; la marcha no sustituye al ERG.
+                            </li>
+                            <li>
+                                Cambia de marcha con los botones de la pantalla,
+                                los mandos Zwift Click o el mando remoto.
+                            </li>
+                            <li>
+                                Los desarrollos van del 30x38 al 56x10. La marcha
+                                11 mantiene el comportamiento original de la ruta.
+                            </li>
+                        </ul>
+
+                        <h4>Entrenamientos ERG</h4>
+                        <ul>
+                            <li>
+                                Puedes usar entrenamientos predefinidos, importar
+                                <strong>.zwo</strong> (Zwift) o
+                                <strong>.erg/.mrc</strong> (Computrainer) o crear
+                                uno propio.
+                            </li>
+                            <li>
+                                El editor permite añadir bloques y grupos
+                                repetidos, definir duración y potencia en
+                                <strong>% FTP o vatios</strong>, y previsualizar el
+                                perfil antes de guardar.
+                            </li>
+                            <li>
+                                Los personalizados se pueden editar, copiar y
+                                exportar a ZWO. Los predefinidos no se modifican.
+                            </li>
+                            <li>
+                                Durante la sesión puedes ajustar el
+                                <strong>bias</strong> en pasos de ±5 W y
+                                restablecerlo a 0 W.
+                            </li>
+                            <li>
+                                El resumen muestra la adherencia a la potencia
+                                objetivo cuando hay lecturas válidas.
+                            </li>
+                        </ul>
+
+                        <h4>Métricas del resumen</h4>
+                        <ul>
+                            <li><strong>NP:</strong> potencia normalizada de la sesión.</li>
+                            <li><strong>TSS:</strong> carga de entrenamiento según tu FTP.</li>
+                            <li><strong>IF:</strong> factor de intensidad (NP / FTP).</li>
+                            <li><strong>kJ:</strong> trabajo total; <strong>kcal:</strong> gasto estimado.</li>
+                        </ul>
+                    </div>
+                </details>
+
+                <details class="glass-card help-section" id="help-sesion">
+                    <summary>
+                        <span class="help-section-icon" aria-hidden="true">🎧</span>
+                        Durante la sesión
+                    </summary>
+                    <div class="help-section-body">
+                        <h4>Pantalla y datos</h4>
+                        <ul>
+                            <li>
+                                La ficha <strong>Progreso Ruta</strong> muestra lo
+                                recorrido, lo restante y el desnivel.
+                                <strong>Próx. 500 m</strong> sirve de referencia
+                                para la pendiente próxima.
+                            </li>
+                            <li>
+                                Puedes pausar, reanudar, finalizar y cambiar de
+                                marcha desde la pantalla. En rutas, la sesión
+                                puede pausarse al dejar de pedalear y reanudarse
+                                al volver a moverte.
+                            </li>
+                            <li>
+                                La distancia y la velocidad media se calculan con
+                                el tiempo activo.
+                            </li>
+                            <li>
+                                Los indicadores superiores muestran conexión y
+                                recepción reciente: el contorno naranja avisa si
+                                un sensor conectado lleva más de cinco segundos
+                                sin enviar datos.
+                            </li>
+                            <li>
+                                Puedes cambiar el diseño (horizontal/vertical,
+                                mapa completo o mapa y datos), el tamaño del
+                                texto, la pantalla completa y el mapa
+                                <strong>2D, 3D o FPV</strong>, con orientación
+                                Norte/Ruta y zoom.
+                            </li>
+                            <li>
+                                En navegadores compatibles se mantiene la pantalla
+                                activa durante la sesión y en el mando remoto.
+                            </li>
+                        </ul>
+
+                        <h4>Pinganillo (guía por voz)</h4>
+                        <p>
+                            El Pinganillo usa la voz del navegador para acompañar
+                            la sesión. Anuncia el inicio de cada bloque ERG con
+                            sus vatios, los bloques de recuperación, las rampas
+                            de ≥8 % que llegan a 30–200 m, la coronación tras una
+                            subida sostenida y el aviso de desbloqueo del Zwift
+                            Click.
+                        </p>
+                        <ul>
+                            <li>
+                                Actívalo o desactívalo en
+                                <strong>Ajustes → Pinganillo</strong>; también
+                                puedes elegir la voz y probarla.
+                            </li>
+                            <li>
+                                Durante la sesión, el botón 🎙️ lo activa o
+                                desactiva rápidamente.
+                            </li>
+                            <li>
+                                Las voces disponibles dependen del sistema y del
+                                navegador.
+                            </li>
+                        </ul>
+
+                        <h4>Cazador de récords</h4>
+                        <p>
+                            La app detecta tus mejores potencias medias de
+                            <strong>5 s, 1 min, 5 min y 20 min</strong>. Cuando
+                            superas un récord se guarda automáticamente y, al
+                            terminar la sesión, recibes un aviso con un pitido y
+                            un resumen de los nuevos récords.
+                        </p>
+
+                        <h4>Radio y podcasts</h4>
+                        <p>
+                            Durante la sesión tienes un reproductor flotante con
+                            play/pausa, anterior/siguiente, volumen, favoritos y
+                            ventana flotante si el navegador lo permite. Necesita
+                            Internet y se puede desactivar en
+                            <strong>Ajustes → Radio &amp; Podcasts</strong>.
+                        </p>
+
+                        <h4>Mando remoto (móvil)</h4>
+                        <p>
+                            Abre el mando con el botón 📱 de la sesión y escanea
+                            el código QR con otro móvil o tablet. Permite subir o
+                            bajar marcha, pausar, reanudar y finalizar.
+                        </p>
+                        <ul>
+                            <li>
+                                Ambos dispositivos deben abrir la misma URL
+                                HTTPS y tener Internet. La misma Wi-Fi es
+                                recomendable, pero no obligatoria en producción.
+                            </li>
+                            <li>
+                                La sala usa un token; no compartas el QR ni el
+                                enlace: quien lo tenga puede controlar la sesión.
+                            </li>
+                            <li>
+                                Mantén abierta la pestaña de la sesión. Si el
+                                mando se desconecta, usa el botón ↻ para
+                                reconectar o abre una sala nueva y recarga ambos
+                                dispositivos.
+                            </li>
+                        </ul>
+
+                        <div class="help-callout warn">
+                            <strong>Seguridad:</strong> antes de empezar puedes
+                            activar el aviso de seguridad en Ajustes. Comprueba
+                            que la bici está bien sujeta y que no hay nada cerca
+                            de las partes móviles.
+                        </div>
+                    </div>
+                </details>
+
+                <details class="glass-card help-section" id="help-datos">
+                    <summary>
+                        <span class="help-section-icon" aria-hidden="true">💾</span>
+                        Datos, historial y copias
+                    </summary>
+                    <div class="help-section-body">
+                        <h4>Dónde se guardan los datos</h4>
+                        <p>
+                            Perfiles, sesiones, telemetría, ajustes y rutas se
+                            guardan en el almacenamiento de este navegador. Si
+                            borras los datos del sitio, se pierden. Google Drive
+                            es opcional (beta) y guarda una copia en tu cuenta.
+                        </p>
+
+                        <h4>Historial, progreso y calendario</h4>
+                        <ul>
+                            <li>
+                                En el <strong>Historial</strong> puedes consultar
+                                sesiones, renombrarlas, repetir rutas, exportarlas
+                                a CSV y comparar hasta dos sesiones.
+                            </li>
+                            <li>
+                                <strong>Progreso</strong> muestra la evolución
+                                acumulada del perfil y tus mejores potencias.
+                            </li>
+                            <li>
+                                El <strong>calendario</strong> muestra las
+                                sesiones por mes y el detalle de cada día.
+                            </li>
+                            <li>
+                                En <strong>Rutas guardadas</strong> puedes añadir
+                                GPX/TCX, marcar favoritas y usar el fantasma de tu
+                                mejor sesión.
+                            </li>
+                        </ul>
+
+                        <h4>Exportaciones</h4>
+                        <ul>
+                            <li><strong>GPX:</strong> recorrido para mapas y otras apps.</li>
+                            <li><strong>CSV:</strong> telemetría para Excel o análisis.</li>
+                            <li><strong>FIT:</strong> archivo para plataformas deportivas.</li>
+                            <li>
+                                También puedes exportar una sesión concreta,
+                                perfiles o todo el historial desde Ajustes.
+                            </li>
+                        </ul>
+
+                        <h4>Backups y recuperación</h4>
+                        <p>
+                            El backup completo (JSON) incluye perfiles, sesiones,
+                            telemetría, preferencias y rutas GPX/TCX guardadas.
+                            Puedes descargarlo a mano, activar la descarga
+                            automática al finalizar cada sesión o subirlo a
+                            Google Drive.
+                        </p>
+                        <ul>
+                            <li>
+                                Los backups <strong>no están cifrados</strong>.
+                                Guárdalos en un lugar seguro y no los compartas.
+                            </li>
+                            <li>
+                                Al restaurar, los registros con el mismo
+                                identificador se reemplazan y los demás se añaden;
+                                no se borra lo que solo exista en este navegador.
+                            </li>
+                            <li>
+                                Antes de restaurar se ofrece descargar una copia
+                                actual y se muestra cuántos registros se añadirán
+                                o reemplazarán.
+                            </li>
+                        </ul>
+
+                        <details class="help-subdetails">
+                            <summary>Cambiar de cuenta Google a usuario local</summary>
+                            <ol>
+                                <li>
+                                    <strong>Haz un backup</strong> (recomendado):
+                                    Ajustes → Google Drive → “Exportar backup
+                                    completo (JSON)”. Guarda el archivo.
+                                </li>
+                                <li>
+                                    Pulsa <strong>“Eliminar datos Drive”</strong> y
+                                    confirma. Cierra el navegador por completo y
+                                    espera unos segundos.
+                                </li>
+                                <li>
+                                    Vuelve a abrir la app: funcionará como
+                                    <strong>usuario local</strong>.
+                                </li>
+                                <li>
+                                    Si quieres recuperar los datos, entra en
+                                    Ajustes → Google Drive → “Restaurar backup” y
+                                    selecciona el JSON.
+                                </li>
+                            </ol>
+                            <p class="help-callout danger">
+                                Si eliminas los datos de Drive sin backup, el
+                                historial y las rutas de esa cuenta se pierden.
+                            </p>
+                        </details>
+                    </div>
+                </details>
+
+                <details class="glass-card help-section" id="help-problemas">
+                    <summary>
+                        <span class="help-section-icon" aria-hidden="true">🛠️</span>
+                        Si algo no funciona
+                    </summary>
+                    <div class="help-section-body">
+                        <div class="help-two-col">
+                            <div class="help-subcard">
+                                <h5>No aparece Web Bluetooth</h5>
+                                <ul>
+                                    <li>Comprueba que la URL empieza por <code>https://</code> (o es <code>localhost</code>).</li>
+                                    <li>Usa Chrome/Edge en Android u ordenador, o Bluefy/WebBLE en iPhone/iPad.</li>
+                                    <li>Revisa los permisos de Bluetooth del navegador y del sistema.</li>
+                                    <li>Si estás en Safari de iOS, cambia a Bluefy.</li>
+                                </ul>
+                            </div>
+                            <div class="help-subcard">
+                                <h5>No aparece el rodillo</h5>
+                                <ul>
+                                    <li>Activa “Mostrar todos los dispositivos” en el diagnóstico.</li>
+                                    <li>Pedalea unos segundos para despertarlo.</li>
+                                    <li>Cierra Zwift u otra app que lo tenga conectado.</li>
+                                    <li>Apaga y enciende el Bluetooth o reinicia el rodillo.</li>
+                                </ul>
+                            </div>
+                            <div class="help-subcard">
+                                <h5>Conecta pero no responde</h5>
+                                <ul>
+                                    <li>Comprueba la batería del sensor o del mando.</li>
+                                    <li>Si es un Zwift Click v2, ábrelo una vez en Zwift para desbloquearlo.</li>
+                                    <li>Si el indicador está naranja, no llegan datos: acerca el sensor o cambia la pila.</li>
+                                    <li>Desconecta y vuelve a conectar el sensor.</li>
+                                </ul>
+                            </div>
+                            <div class="help-subcard">
+                                <h5>El mando remoto no responde</h5>
+                                <ul>
+                                    <li>Comprueba que ambos dispositivos tienen Internet y la misma URL.</li>
+                                    <li>Mantén abierta la pestaña de la sesión.</li>
+                                    <li>Pulsa ↻ para reconectar.</li>
+                                    <li>Si sigue igual, abre una sala nueva y recarga ambos dispositivos.</li>
+                                </ul>
+                            </div>
+                            <div class="help-subcard">
+                                <h5>Se sale de pantalla completa</h5>
+                                <ul>
+                                    <li>El navegador puede pedir reactivarla; acepta el aviso.</li>
+                                    <li>Vuelve a pulsar el botón de pantalla completa.</li>
+                                    <li>Evita cambiar de pestaña durante la sesión.</li>
+                                </ul>
+                            </div>
+                            <div class="help-subcard">
+                                <h5>Sesión incompleta</h5>
+                                <ul>
+                                    <li>Al volver a abrir la app se ofrece recuperar y guardar la sesión pendiente.</li>
+                                    <li>Si no la necesitas, puedes descartarla.</li>
+                                </ul>
+                            </div>
+                            <div class="help-subcard">
+                                <h5>Mapas o radio no cargan</h5>
+                                <ul>
+                                    <li>Necesitan conexión a Internet.</li>
+                                    <li>Comprueba que el navegador no bloquea el contenido.</li>
+                                    <li>La sesión y los sensores pueden seguir funcionando sin ellos.</li>
+                                </ul>
+                            </div>
+                            <div class="help-subcard">
+                                <h5>Han desaparecido datos</h5>
+                                <ul>
+                                    <li>Abre la app en el mismo navegador y con el mismo perfil.</li>
+                                    <li>No borres los datos del sitio si quieres conservarlos.</li>
+                                    <li>Restaura el último backup completo.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="help-callout">
+                            <strong>¿Sigue sin funcionar?</strong> Abre
+                            <strong>Sensores → Diagnóstico Bluetooth</strong>,
+                            pulsa <strong>Copiar informe</strong> y comparte el
+                            resultado. Incluye navegador, HTTPS, Web Bluetooth,
+                            permiso, estado de los sensores y el último error.
+                        </div>
+
+                        <h4>Privacidad y datos</h4>
+                        <p>
+                            La analítica es opcional y solo se activa con tu
+                            consentimiento. La app muestra anuncios y guarda los
+                            datos deportivos en este navegador; Google Drive solo
+                            se usa si lo conectas. Puedes cambiar tu elección en
+                            cualquier momento.
+                        </p>
+                        <div class="help-actions">
+                            <button class="btn btn-dark" id="btn-open-privacy" type="button">
+                                🔒 Ver privacidad y preferencias
+                            </button>
+                            <a class="btn btn-secondary" href="privacidad.html" target="_blank" rel="noopener">
+                                Política de privacidad
+                            </a>
+                        </div>
+                        <p class="help-fineprint">
+                            Consultas de privacidad:
+                            <a href="mailto:estimprog@gmail.com">estimprog@gmail.com</a>
+                        </p>
+                    </div>
+                </details>
+
+                <details class="glass-card help-section" id="help-novedades">
+                    <summary>
+                        <span class="help-section-icon" aria-hidden="true">✨</span>
+                        Novedades de esta versión
+                    </summary>
+                    <div class="help-section-body">
+                        <ul>
+                            <li>
+                                <strong>Diagnóstico Bluetooth</strong> con estado
+                                del navegador, HTTPS, permiso, sensores y último
+                                error; incluye copiar informe.
+                            </li>
+                            <li>
+                                <strong>iPhone/iPad:</strong> aviso específico y
+                                enlace a Bluefy cuando el navegador no tiene Web
+                                Bluetooth.
+                            </li>
+                            <li>
+                                <strong>Mandos Zwift Click v2:</strong> mapeo por
+                                botón, pulsación larga, batería y avisos al 10 % y
+                                5 %.
+                            </li>
+                            <li>
+                                <strong>22 marchas virtuales</strong> con neutra
+                                en la 11.
+                            </li>
+                            <li>
+                                <strong>Exportación FIT</strong>, calendario de
+                                sesiones y comparación de hasta dos sesiones.
+                            </li>
+                            <li>
+                                <strong>PWA:</strong> instalación como app y
+                                apertura sin conexión (mapas y radio siguen
+                                necesitando Internet).
+                            </li>
+                        </ul>
+                    </div>
+                </details>
             </div>
         </div>
 
-            <!-- 4. SCREEN: CONNECTIONS -->
+<!-- 4. SCREEN: CONNECTIONS -->
             <div id="screen-connections" class="screen">
                 <h2 style="font-size: 28px; margin-bottom: 6px">
                     Conexiones Bluetooth
@@ -959,15 +1696,6 @@
                                 ▣ Diseño: Auto
                             </button>
 
-                            <div class="virtual-gear-control glass-card" id="virtual-gear-control">
-                                <button class="btn-control remote-room-open-button" id="btn-open-remote-room" title="Mostrar mando móvil">📱</button>
-                                <button class="btn-control virtual-gear-button" id="btn-gear-down" title="Bajar marcha">− Marcha</button>
-                                <strong id="metrics-gear" style="display: flex; flex-direction: column; align-items: center; line-height: 1.05; gap: 2px;">
-                                    <span id="metrics-gear-number">Marcha: 11 / 22</span>
-                                    <span id="metrics-gear-ratio" style="opacity: 0.85; font-weight: 600;">11/22  50x17</span>
-                                </strong>
-                                <button class="btn-control virtual-gear-button" id="btn-gear-up" title="Subir marcha">+ Marcha</button>
-                            </div>
                             <div
                                 id="upcoming-profile-chart"
                                 class="upcoming-profile-chart glass-card"
@@ -994,6 +1722,16 @@
                                 <div class="remote-room-id" id="remote-room-id">Sala: --</div>
                                 <small id="remote-room-status">Ably: conectando...</small>
                             </div>
+                        </div>
+
+                        <div class="virtual-gear-control glass-card" id="virtual-gear-control">
+                            <button class="btn-control remote-room-open-button" id="btn-open-remote-room" title="Mostrar mando móvil">📱</button>
+                            <button class="btn-control virtual-gear-button" id="btn-gear-down" title="Bajar marcha">− Marcha</button>
+                            <strong id="metrics-gear" style="display: flex; flex-direction: column; align-items: center; line-height: 1.05; gap: 2px;">
+                                <span id="metrics-gear-number">Marcha: 11 / 22</span>
+                                <span id="metrics-gear-ratio" style="opacity: 0.85; font-weight: 600;">11/22  50x17</span>
+                            </strong>
+                            <button class="btn-control virtual-gear-button" id="btn-gear-up" title="Subir marcha">+ Marcha</button>
                         </div>
 
                         <!-- Perfil de Elevación Inferior -->
@@ -2613,7 +3351,7 @@
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border); border-radius: 8px;">
               <div>
                 <div style="font-size: 12px; color: white;">Radio & Podcasts</div>
-                <div style="font-size: 11px; color: #8b949e; margin-top: 2px;">Interfice de broadcasting online.</div>
+                <div style="font-size: 11px; color: #8b949e; margin-top: 2px;">Interfaz para escuchar radio y podcasts online.</div>
               </div>
               <input id="sett-audio-enabled" type="checkbox" checked />
             </div>

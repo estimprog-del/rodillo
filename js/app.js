@@ -28,6 +28,7 @@ import {
 import { bindEvents } from "./modules/events.js";
 import { initPrivacyConsent } from "./modules/privacyConsent.js";
 import { initAudioSettings } from "./modules/settingsAudio.js";
+import { initHelpView, refreshHelpStatus } from "./modules/helpView.js";
 import { initGoogleSync, autoPushIfConnected } from "./modules/googleSync.js";
 import { showToast, showConfirm } from "./modules/toast.js";
 import { audioPlayer } from "./modules/audioPlayer.js";
@@ -546,6 +547,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     connections: () => sensorConnections.syncBluetoothScreenStatus(),
     routes: () => renderRouteLibrary(),
     workouts: () => loadWorkoutsScreen(),
+    help: () => refreshHelpStatus(),
   };
 
   navigateTo = initNavigation(UI, state, navigationCallbacks);
@@ -664,6 +666,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   sensorConnections.initSensorReconnectControls();
   sensorConnections.initBleDiagnostics();
+  initHelpView();
 });
 
 function cacheUiElements() {
@@ -1964,6 +1967,7 @@ async function startSession() {
     };
 
     startLogic();
+
 
   } catch (e) {
     console.error(e);

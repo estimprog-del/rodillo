@@ -72,6 +72,29 @@ export function cycleWorkoutLayout() {
   applyWorkoutLayout();
 }
 
+function isElevationFooterVisible() {
+  const footer = document.getElementById("hud-elevation-footer");
+  if (!footer) return false;
+  if (footer.classList.contains("workout-panel-collapsed")) return false;
+  const style = window.getComputedStyle(footer);
+  return style.display !== "none" && style.visibility !== "hidden";
+}
+
+export function syncVirtualGearPosition() {
+  const viewport = document.querySelector(".workout-viewport");
+  if (!viewport) return;
+  viewport.classList.toggle("elevation-visible", isElevationFooterVisible());
+}
+
+let gearPositionObserver = null;
+function ensureGearPositionObserver() {
+  if (gearPositionObserver) return;
+  const footer = document.getElementById("hud-elevation-footer");
+  if (!footer || typeof MutationObserver === "undefined") return;
+  gearPositionObserver = new MutationObserver(() => syncVirtualGearPosition());
+  gearPositionObserver.observe(footer, { attributes: true, attributeFilter: ["style", "class"] });
+}
+
 export function applyWorkoutPanels() {
   const panels = {
     virtual: document.getElementById("virtual-trainer-panel"),
@@ -80,9 +103,9 @@ export function applyWorkoutPanels() {
     upcoming: document.getElementById("upcoming-profile-chart"),
     routeOverview: document.getElementById("route-overview-card"),
   };
-  // En móvil horizontal la consola del Rodillo Virtual arranca plegada
+  // En movil horizontal la consola del Rodillo Virtual arranca plegada
   // (es una herramienta de pruebas y tapaba medio mapa), pero el usuario
-  // puede desplegarla con su botón y se respeta su elección.
+  // puede desplegarla con su boton y se respeta su eleccion.
   const phoneLandscape = isPhoneLandscape();
   if (!phoneLandscape) virtualPanelTouched = false;
   Object.entries(panels).forEach(([name, panel]) => {
@@ -94,6 +117,8 @@ export function applyWorkoutPanels() {
     const toggle = panel.querySelector(".panel-toggle");
     if (toggle) toggle.textContent = collapsed ? "+" : "−";
   });
+  ensureGearPositionObserver();
+  syncVirtualGearPosition();
 }
 
 export function toggleWorkoutPanel(name) {

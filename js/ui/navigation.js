@@ -8,6 +8,7 @@ export function initNavigation(UI, state, callbacks) {
       return;
     }
     state.currentScreen = screenId;
+    document.body.dataset.screen = screenId;
 
     // Asegurarse de que el body puede hacer scroll al cambiar de pantalla
     document.body.style.overflow = '';
