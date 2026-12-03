@@ -247,6 +247,9 @@ const isConnecting = { LEFT: false, RIGHT: false };
 // Timeout de conexión GATT (ms). Si el mando no responde, se aborta en lugar de quedarse pillado.
 const CONNECT_TIMEOUT_MS = 10000;
 
+// Lado actualmente conectado (LEFT o RIGHT). Solo uno puede estar activo a la vez.
+let activeClickSide = null;
+
 // Avisos de batería baja: uno al 10% y otro más urgente al 5%, una sola vez
 // por conexión y mando.
 const LOW_BATTERY_WARN_PERCENT = 10;
@@ -567,7 +570,6 @@ async function connect(side) {
     return false;
   }
   const conn = connections[side];
-  const otherSide = side === "LEFT" ? "RIGHT" : "LEFT";
 
   // Evitar doble conexión concurrente en el mismo lado.
   if (isConnecting[side]) {
@@ -575,15 +577,12 @@ async function connect(side) {
     return false;
   }
 
-  // Los Click solo admiten una conexión BLE activa a la vez. No se puede
-  // desconectar el otro lado aquí porque Web Bluetooth exige que requestDevice()
-  // se ejecute directamente dentro del gesto de usuario, sin operaciones
-  // intermedias que consuman el gesto (provocaría SecurityError).
-  if (connections[otherSide].status === "CONECTADO") {
-    const otro = otherSide === "LEFT" ? "izquierdo" : "derecho";
-    const este = side === "LEFT" ? "izquierdo" : "derecho";
+  // Los Click solo admiten una conexión BLE activa a la vez. Si ya hay un Click conectado,
+  // hay que desconectarlo antes (el botón único de la UI se encarga de eso).
+  if (activeClickSide !== null && activeClickSide !== side) {
+    const conectado = activeClickSide === "LEFT" ? "izquierdo" : "derecho";
     showToast(
-      `Desconecta primero el Click ${otro} para conectar el Click ${este}.`,
+      `Ya hay un Click ${conectado} conectado. Desconéctalo primero para vincular el otro.`,
       "warning",
       4000,
     );
@@ -594,7 +593,7 @@ async function connect(side) {
   conn.batteryWarned10 = false;
   conn.batteryWarned5 = false;
   isConnecting[side] = true;
-  updateStatus(side, "CONECTANDO...");
+  updateStatus("CLICK", "CONECTANDO...");
   try {
     // Un solo requestDevice: reintentar consume el user gesture y provoca
     // SecurityError en el fallback. Usamos filtros amplios en una sola llamada.
@@ -611,13 +610,14 @@ async function connect(side) {
     device.addEventListener("gattserverdisconnected", () => {
       clearUnlockHintTimer(side);
       stopAllHolds();
+      if (activeClickSide === side) activeClickSide = null;
       conn.status = "DESCONECTADO";
       conn.device = null;
       conn.server = null;
       conn.asyncChar = null;
       conn.syncRx = null;
       conn.pressed = new Set();
-      updateStatus(side, "DESCONECTADO");
+      updateStatus("CLICK", "DESCONECTADO");
       showToast(`Zwift Click ${side} desconectado.`, "warning");
     });
 
@@ -714,7 +714,8 @@ async function connect(side) {
 
     conn.pressed = new Set();
     conn.status = "CONECTADO";
-    updateStatus(side, "CONECTADO");
+    activeClickSide = side;
+    updateStatus("CLICK", "CONECTADO");
     scheduleUnlockHint(side);
     showToast(`Zwift Click ${side} conectado: ${device.name || "dispositivo"}`, "success");
     return true;
@@ -723,7 +724,7 @@ async function connect(side) {
     if (conn) { conn.status = "DESCONECTADO"; }
     clearUnlockHintTimer(side);
     stopAllHolds();
-    updateStatus(side, "DESCONECTADO");
+    updateStatus("CLICK", "DESCONECTADO");
     if (error && error.name === "NotFoundError" && String(error.message||"").includes("cancelled")) {
       showToast(`Conexión cancelada para Zwift Click ${side}.`, "info");
     } else {
@@ -754,6 +755,7 @@ function disconnect(side) {
   if (conn.device && conn.device.gatt && conn.device.gatt.connected) {
     try { conn.device.gatt.disconnect(); } catch (e) {}
   }
+  if (activeClickSide === side) activeClickSide = null;
   conn.device = null;
   conn.server = null;
   conn.asyncChar = null;
@@ -764,12 +766,13 @@ function disconnect(side) {
   conn.batteryWarned5 = false;
   conn.lastMask = null;
   conn.pressed = new Set();
-  updateStatus(side, "DESCONECTADO");
-  updateBattery(side, null);
+  updateStatus("CLICK", "DESCONECTADO");
+  updateBattery("CLICK", null);
   showToast(`Zwift Click ${side} desconectado.`, "info");
 }
 
 function updateStatus(side, status) {
+  // side puede ser "LEFT", "RIGHT" o "CLICK" (estado unificado en la UI).
   const label = document.getElementById(`status-label-ZWIFT-${side}`);
   if (label) label.textContent = status;
   const connected = status === "CONECTADO";
@@ -790,6 +793,7 @@ function updateStatus(side, status) {
 }
 
 function updateBattery(side, percent) {
+  // side puede ser "LEFT", "RIGHT" o "CLICK" (estado unificado en la UI).
   const el = document.getElementById(`battery-ZWIFT-${side}`);
   if (!el) return;
   if (percent === null || percent === undefined) {
@@ -872,20 +876,20 @@ function migrateLegacyMappingIfNeeded() {
   saveStateToLocalStorage();
 }
 
-// Auto-wire buttons
+// Auto-wire button
 export function initZwiftClick() {
   migrateLegacyMappingIfNeeded();
-  for (const side of ["LEFT", "RIGHT"]) {
-    const btn = document.getElementById(`btn-connect-ZWIFT-${side}`);
-    if (btn) {
-      btn.addEventListener("click", () => {
-        if (connections[side].status === "CONECTADO") {
-          disconnect(side);
-        } else {
-          void connect(side);
-        }
-      });
-    }
+  const btn = document.getElementById("btn-connect-ZWIFT-CLICK");
+  if (btn) {
+    btn.addEventListener("click", () => {
+      if (activeClickSide !== null) {
+        disconnect(activeClickSide);
+      } else {
+        // Intentar conectar el lado izquierdo por defecto; el usuario elige el
+        // dispositivo concreto en el selector nativo del navegador.
+        void connect("LEFT");
+      }
+    });
   }
   // Exponer globalmente
   window.connectZwiftClick = connect;
