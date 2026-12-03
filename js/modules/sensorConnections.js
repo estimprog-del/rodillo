@@ -1,6 +1,7 @@
 import { state } from "./state.js";
 import { setElDisplay } from "./ui.js";
 import { showToast } from "./toast.js";
+import { zwiftClickConnections } from "./zwiftClick.js";
 
 export function createSensorConnectionsController() {
   const bleManager = () => window.BleManager;
@@ -429,6 +430,7 @@ export function createSensorConnectionsController() {
 
   function onStatusChanged(type, status) {
     syncBluetoothScreenStatus();
+    syncZwiftClickHudStatus();
 
     // Sincronizar workout status icons (mapeando tipos BLE a IDs de interfaz en workout)
     let targetIds = [`indicator-${type}`];
@@ -536,12 +538,34 @@ export function createSensorConnectionsController() {
     };
   }
 
+  function syncZwiftClickHudStatus() {
+    for (const side of ["LEFT", "RIGHT"]) {
+      const conn = zwiftClickConnections[side];
+      const icon = document.getElementById(`indicator-ZWIFT-${side}`);
+      if (!icon) continue;
+      const connected = conn.status === "CONECTADO";
+      const connecting = conn.status === "CONECTANDO" || conn.status === "BUSCANDO";
+      icon.className = "indicator-icon" +
+        (connected ? " active" : connecting ? " connecting" : " disconnected");
+      const sideName = side === "LEFT" ? "izquierdo" : "derecho";
+      icon.title = connected
+        ? `Click ${sideName}: conectado`
+        : `Click ${sideName}: desconectado`;
+      icon.setAttribute(
+        "aria-label",
+        `${icon.title}. Pulsa para conectar.`,
+      );
+    }
+  }
+
   function initSensorReconnectControls() {
     const sensorButtons = {
       "indicator-PWR": "POWER",
       "indicator-HR": "HRM",
       "indicator-CAD": "CSC",
       "indicator-SPD": "CSC",
+      "indicator-ZWIFT-LEFT": "LEFT",
+      "indicator-ZWIFT-RIGHT": "RIGHT",
     };
 
     Object.entries(sensorButtons).forEach(([id, type]) => {
@@ -550,6 +574,16 @@ export function createSensorConnectionsController() {
       const connect = (event) => {
         event.preventDefault();
         event.stopPropagation();
+
+        // Los mandos Zwift Click usan su propia conexión BLE (una a la vez).
+        if (id === "indicator-ZWIFT-LEFT" || id === "indicator-ZWIFT-RIGHT") {
+          const side = id === "indicator-ZWIFT-LEFT" ? "LEFT" : "RIGHT";
+          if (typeof window.connectZwiftClick === "function") {
+            void window.connectZwiftClick(side);
+          }
+          return;
+        }
+
         const trainerDisconnected =
           (id === "indicator-PWR" || id === "indicator-SPD") &&
           bleManager().connections.TRAINER.device &&
@@ -568,6 +602,8 @@ export function createSensorConnectionsController() {
     });
   }
 
+  window.syncZwiftClickHudStatus = syncZwiftClickHudStatus;
+
   return {
     syncBluetoothScreenStatus,
     syncDashboardSensorStatus,
@@ -581,5 +617,6 @@ export function createSensorConnectionsController() {
     initSensorReconnectControls,
     initBleDiagnostics,
     refreshBleDiagnostics,
+    syncZwiftClickHudStatus,
   };
 }

@@ -619,6 +619,7 @@ async function connect(side) {
       conn.pressed = new Set();
       updateStatus("CLICK", "DESCONECTADO");
       showToast(`Zwift Click ${side} desconectado.`, "warning");
+      window.syncZwiftClickHudStatus?.();
     });
 
     const server = await Promise.race([
@@ -718,6 +719,7 @@ async function connect(side) {
     updateStatus("CLICK", "CONECTADO");
     scheduleUnlockHint(side);
     showToast(`Zwift Click ${side} conectado: ${device.name || "dispositivo"}`, "success");
+    window.syncZwiftClickHudStatus?.();
     return true;
   } catch (error) {
     console.error(`[ZwiftClick] Error conectando ${side}:`, error);
@@ -725,6 +727,7 @@ async function connect(side) {
     clearUnlockHintTimer(side);
     stopAllHolds();
     updateStatus("CLICK", "DESCONECTADO");
+    window.syncZwiftClickHudStatus?.();
     if (error && error.name === "NotFoundError" && String(error.message||"").includes("cancelled")) {
       showToast(`Conexión cancelada para Zwift Click ${side}.`, "info");
     } else {
@@ -769,6 +772,7 @@ function disconnect(side) {
   updateStatus("CLICK", "DESCONECTADO");
   updateBattery("CLICK", null);
   showToast(`Zwift Click ${side} desconectado.`, "info");
+  window.syncZwiftClickHudStatus?.();
 }
 
 function updateStatus(side, status) {
@@ -896,3 +900,6 @@ export function initZwiftClick() {
   window.disconnectZwiftClick = disconnect;
   window.zwiftClickConnections = connections;
 }
+
+// Exportar para uso en sensorConnections.js (HUD de sesión)
+export const zwiftClickConnections = connections;
