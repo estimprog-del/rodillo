@@ -539,23 +539,21 @@ export function createSensorConnectionsController() {
   }
 
   function syncZwiftClickHudStatus() {
-    for (const side of ["LEFT", "RIGHT"]) {
-      const conn = zwiftClickConnections[side];
-      const icon = document.getElementById(`indicator-ZWIFT-${side}`);
-      if (!icon) continue;
-      const connected = conn.status === "CONECTADO";
-      const connecting = conn.status === "CONECTANDO" || conn.status === "BUSCANDO";
-      icon.className = "indicator-icon" +
-        (connected ? " active" : connecting ? " connecting" : " disconnected");
-      const sideName = side === "LEFT" ? "izquierdo" : "derecho";
-      icon.title = connected
-        ? `Click ${sideName}: conectado`
-        : `Click ${sideName}: desconectado`;
-      icon.setAttribute(
-        "aria-label",
-        `${icon.title}. Pulsa para conectar.`,
-      );
-    }
+    // Un solo indicador: al conectar un puck (izquierdo o derecho) funcionan ambos mandos.
+    const conn = zwiftClickConnections.LEFT;
+    const icon = document.getElementById("indicator-ZWIFT-CLICK");
+    if (!icon) return;
+    const connected = conn.status === "CONECTADO";
+    const connecting = conn.status === "CONECTANDO" || conn.status === "BUSCANDO";
+    icon.className = "indicator-icon" +
+      (connected ? " active" : connecting ? " connecting" : " disconnected");
+    icon.title = connected
+      ? "Mandos Zwift Click: conectado"
+      : "Mandos Zwift Click: desconectado";
+    icon.setAttribute(
+      "aria-label",
+      `${icon.title}. Pulsa para conectar.`,
+    );
   }
 
   function initSensorReconnectControls() {
@@ -564,8 +562,7 @@ export function createSensorConnectionsController() {
       "indicator-HR": "HRM",
       "indicator-CAD": "CSC",
       "indicator-SPD": "CSC",
-      "indicator-ZWIFT-LEFT": "LEFT",
-      "indicator-ZWIFT-RIGHT": "RIGHT",
+      "indicator-ZWIFT-CLICK": "CLICK",
     };
 
     Object.entries(sensorButtons).forEach(([id, type]) => {
@@ -576,10 +573,9 @@ export function createSensorConnectionsController() {
         event.stopPropagation();
 
         // Los mandos Zwift Click usan su propia conexión BLE (una a la vez).
-        if (id === "indicator-ZWIFT-LEFT" || id === "indicator-ZWIFT-RIGHT") {
-          const side = id === "indicator-ZWIFT-LEFT" ? "LEFT" : "RIGHT";
+        if (id === "indicator-ZWIFT-CLICK") {
           if (typeof window.connectZwiftClick === "function") {
-            void window.connectZwiftClick(side);
+            void window.connectZwiftClick("LEFT");
           }
           return;
         }
