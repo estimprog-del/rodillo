@@ -566,25 +566,16 @@ async function connect(side) {
   conn.batteryWarned5 = false;
   updateStatus(side, "CONECTANDO...");
   try {
-    let device = null;
-    // Un solo requestDevice (user gesture) con varios filtros
-    // Filtro por manufacturer data para distinguir izquierdo (0x0B) / derecho (0x0A)
-    const manufFilter = side === "LEFT"
-      ? { manufacturerData: [{ companyIdentifier: 0x094a, dataPrefix: new Uint8Array([0x0b]) }] }
-      : { manufacturerData: [{ companyIdentifier: 0x094a, dataPrefix: new Uint8Array([0x0a]) }] };
-    let filters = [manufFilter, { namePrefix: "Zwift" }];
-    try {
-      device = await navigator.bluetooth.requestDevice({
-        filters,
-        optionalServices: [SERVICE_RIDE, SERVICE_LEGACY],
-      });
-    } catch (e) {
-      // Fallback: filtro por servicio
-      device = await navigator.bluetooth.requestDevice({
-        filters: [{ services: [SERVICE_RIDE] }, { services: [SERVICE_LEGACY] }, { namePrefix: "Zwift" }],
-        optionalServices: [SERVICE_RIDE, SERVICE_LEGACY],
-      });
-    }
+    // Un solo requestDevice: reintentar consume el user gesture y provoca
+    // SecurityError en el fallback. Usamos filtros amplios en una sola llamada.
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [
+        { services: [SERVICE_RIDE] },
+        { services: [SERVICE_LEGACY] },
+        { namePrefix: "Zwift" },
+      ],
+      optionalServices: [SERVICE_RIDE, SERVICE_LEGACY],
+    });
     conn.device = device;
     device.addEventListener("gattserverdisconnected", () => {
       clearUnlockHintTimer(side);
