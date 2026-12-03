@@ -241,6 +241,12 @@ const connections = {
   RIGHT: { device: null, server: null, asyncChar: null, syncRx: null, status: "DESCONECTADO", battery: null, batteryWarned10: false, batteryWarned5: false, lastMask: null, pressed: new Set(), lastEventTime: 0, buttonPressCount: 0, unlockHintShown: false, unlockHintTimer: null },
 };
 
+// Bloqueo de conexiones concurrentes por lado (evita doble requestDevice/gatt.connect)
+const isConnecting = { LEFT: false, RIGHT: false };
+
+// Timeout de conexión GATT (ms). Si el mando no responde, se aborta en lugar de quedarse pillado.
+const CONNECT_TIMEOUT_MS = 10000;
+
 // Avisos de batería baja: uno al 10% y otro más urgente al 5%, una sola vez
 // por conexión y mando.
 const LOW_BATTERY_WARN_PERCENT = 10;
@@ -561,9 +567,33 @@ async function connect(side) {
     return false;
   }
   const conn = connections[side];
+  const otherSide = side === "LEFT" ? "RIGHT" : "LEFT";
+
+  // Evitar doble conexión concurrente en el mismo lado.
+  if (isConnecting[side]) {
+    debugLog(`[ZwiftClick] ${side} ya está conectando, se ignora el segundo intento.`);
+    return false;
+  }
+
+  // Los Click solo admiten una conexión BLE activa a la vez. No se puede
+  // desconectar el otro lado aquí porque Web Bluetooth exige que requestDevice()
+  // se ejecute directamente dentro del gesto de usuario, sin operaciones
+  // intermedias que consuman el gesto (provocaría SecurityError).
+  if (connections[otherSide].status === "CONECTADO") {
+    const otro = otherSide === "LEFT" ? "izquierdo" : "derecho";
+    const este = side === "LEFT" ? "izquierdo" : "derecho";
+    showToast(
+      `Desconecta primero el Click ${otro} para conectar el Click ${este}.`,
+      "warning",
+      4000,
+    );
+    return false;
+  }
+
   // Cada conexión vuelve a avisar de batería baja si corresponde.
   conn.batteryWarned10 = false;
   conn.batteryWarned5 = false;
+  isConnecting[side] = true;
   updateStatus(side, "CONECTANDO...");
   try {
     // Un solo requestDevice: reintentar consume el user gesture y provoca
@@ -577,6 +607,7 @@ async function connect(side) {
       optionalServices: [SERVICE_RIDE, SERVICE_LEGACY],
     });
     conn.device = device;
+    debugLog(`[ZwiftClick] ${side} dispositivo: ${device.name || "sin nombre"} (${device.id})`);
     device.addEventListener("gattserverdisconnected", () => {
       clearUnlockHintTimer(side);
       stopAllHolds();
@@ -590,7 +621,12 @@ async function connect(side) {
       showToast(`Zwift Click ${side} desconectado.`, "warning");
     });
 
-    const server = await device.gatt.connect();
+    const server = await Promise.race([
+      device.gatt.connect(),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error(`TIMEOUT después de ${CONNECT_TIMEOUT_MS / 1000}s`)), CONNECT_TIMEOUT_MS),
+      ),
+    ]);
     conn.server = server;
 
     // Obtener servicio (ride o legacy)
@@ -607,7 +643,7 @@ async function connect(side) {
 
     // Listar characteristics y seleccionar por propiedades (no por UUID fijo)
     const chars = await service.getCharacteristics();
-    debugLog("[ZwiftClick] Servicio:", serviceUuid, "chars:", chars.map(c => c.uuid + " props=" + c.properties.value));
+    debugLog("[ZwiftClick] Servicio:", serviceUuid, "chars:", chars.map(c => c.uuid + " props=" + JSON.stringify(c.properties)));
     let asyncChar = null;
     let syncRx = null;
     let syncTx = null;
@@ -629,7 +665,7 @@ async function connect(side) {
 
     // Suscribirse a notificaciones ASYNC
     await asyncChar.startNotifications();
-    asyncChar.addEventListener("characteristicvaluechanged", (ev) => {
+    const onAsyncCharChange = (ev) => {
       const dv = ev.target.value;
       const bytes = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
       debugLog("[ZwiftClick]", side, "notify:", Array.from(bytes).map(b=>b.toString(16).padStart(2,'0')).join(' '));
@@ -657,13 +693,17 @@ async function connect(side) {
         notifyLowBattery(side, msg.percent);
         debugLog("[ZwiftClick]", side, "battery:", msg.percent + "%");
       }
-    });
+    };
+    asyncChar.addEventListener("characteristicvaluechanged", onAsyncCharChange);
+    conn._onAsyncCharChange = onAsyncCharChange;
 
     // Suscribirse a SYNC_TX (indicate) si existe
     if (syncTx) {
       try {
         await syncTx.startNotifications();
-        syncTx.addEventListener("characteristicvaluechanged", () => {});
+        const onSyncTxChange = () => {};
+        syncTx.addEventListener("characteristicvaluechanged", onSyncTxChange);
+        conn._onSyncTxChange = onSyncTxChange;
       } catch (e) {}
     }
 
@@ -690,6 +730,8 @@ async function connect(side) {
       showToast(`No se pudo conectar Zwift Click ${side}: ${error?.message || error}`, "error");
     }
     return false;
+  } finally {
+    isConnecting[side] = false;
   }
 }
 
@@ -698,6 +740,17 @@ function disconnect(side) {
   if (!conn) return;
   clearUnlockHintTimer(side);
   stopAllHolds();
+
+  // Remover listeners de características para evitar callbacks huérfanos al reconectar.
+  if (conn.asyncChar && conn._onAsyncCharChange) {
+    try { conn.asyncChar.removeEventListener("characteristicvaluechanged", conn._onAsyncCharChange); } catch (e) {}
+    conn._onAsyncCharChange = null;
+  }
+  if (conn.syncTx && conn._onSyncTxChange) {
+    try { conn.syncTx.removeEventListener("characteristicvaluechanged", conn._onSyncTxChange); } catch (e) {}
+    conn._onSyncTxChange = null;
+  }
+
   if (conn.device && conn.device.gatt && conn.device.gatt.connected) {
     try { conn.device.gatt.disconnect(); } catch (e) {}
   }
