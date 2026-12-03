@@ -226,6 +226,40 @@ h4 {
     border-color: var(--glass-border-hover);
 }
 
+.btn-google {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #ffffff;
+    color: #3c4043;
+    border: 1px solid #dadce0;
+    font-family: "Google Sans", "Roboto", "Segoe UI", sans-serif;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+}
+.btn-google:hover:not(:disabled) {
+    background: #f8faff;
+    border-color: #d2e3fc;
+    box-shadow: 0 1px 2px rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
+}
+.btn-google:focus-visible {
+    outline: 2px solid #4285f4;
+    outline-offset: 2px;
+}
+.btn-google:disabled {
+    background: #f1f3f4;
+    color: #80868b;
+    border-color: #dadce0;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+.btn-google .btn-google-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
 .btn-danger {
     background: linear-gradient(135deg, var(--accent-red) 0%, #dc2626 100%);
     color: white;
