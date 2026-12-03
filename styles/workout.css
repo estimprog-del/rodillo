@@ -964,7 +964,7 @@
 }
 
 .virtual-gear-control {
-    position: absolute;
+    position: fixed;
     left: 50%;
     bottom: calc(20px + var(--workout-safe-bottom, 0px));
     transform: translateX(-50%);
@@ -979,6 +979,38 @@
     border-radius: 14px;
     white-space: nowrap;
     pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
+}
+
+.virtual-gear-control.is-dragging {
+    cursor: grabbing;
+    user-select: none;
+}
+
+/* Estado minimizado: solo se ve el número de marcha */
+.virtual-gear-control.is-minimized {
+    min-height: 34px;
+    padding: 4px 8px;
+    gap: 4px;
+}
+
+.virtual-gear-control.is-minimized .virtual-gear-button,
+.virtual-gear-control.is-minimized #btn-open-remote-room {
+    display: none !important;
+}
+
+.virtual-gear-control.is-minimized #metrics-gear {
+    min-width: auto;
+}
+
+#btn-virtual-gear-minimize {
+    min-width: 32px;
+    min-height: 32px;
+    padding: 4px;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1;
 }
 
 .workout-viewport:has(#hud-elevation-footer:not([style*="display: none"]):not(.workout-panel-collapsed)) .virtual-gear-control,
@@ -993,7 +1025,7 @@
 
 .workout-viewport.workout-compact .virtual-gear-control,
 .workout-viewport.workout-compact.elevation-visible .virtual-gear-control {
-    position: absolute;
+    position: fixed;
     left: 8px;
     right: 8px;
     bottom: calc(72px + var(--workout-safe-bottom, 0px));
