@@ -145,12 +145,12 @@ export function createSensorConnectionsController() {
       const btn = document.getElementById(`btn-connect-${type}`);
 
       // Ocultar o deshabilitar el sensor TRAINER si estamos en modo TRADITIONAL
-      if (state.currentMode === "TRADITIONAL" && type === "TRAINER") {
-        if (card) card.style.display = "none"; // Ocultar toda la tarjeta del rodillo
-        // Alternativamente, podrías solo deshabilitarlo:
-        // if (btn) { btn.disabled = true; btn.textContent = 'No Aplica'; btn.style.opacity = '0.5'; }
-        // if (label) label.textContent = 'No Aplica';
-        return; // Salir del bucle para este tipo de sensor
+      if (type === "TRAINER") {
+        if (state.currentMode === "TRADITIONAL") {
+          if (card) card.style.display = "none"; // Ocultar toda la tarjeta del rodillo
+          continue;
+        }
+        if (card) card.style.display = "";
       }
 
       if (!hasBluetooth && btn) {
