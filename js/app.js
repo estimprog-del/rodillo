@@ -379,7 +379,8 @@ window.toggleCompactWorkoutPanels = toggleCompactWorkoutPanels;
 window.addEventListener("resize", () => {
   const viewport = document.querySelector(".workout-viewport");
   if (viewport) viewport.classList.toggle("workout-compact", isMobilePortrait());
-  if (state.workoutLayout === "auto") applyWorkoutLayout();
+  const ergPanel = document.getElementById("workout-erg-panel");
+  if (ergPanel && viewport) ergPanel.classList.toggle("workout-compact", viewport.classList.contains("workout-compact"));  if (state.workoutLayout === "auto") applyWorkoutLayout();
   else positionMapNavigationControls();
 });
 
@@ -390,11 +391,24 @@ function formatWorkoutTimer(totalSeconds) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+function syncErgViewportState(active) {
+  const on = !!active;
+  const vp = document.querySelector(".workout-viewport");
+  const panel = document.getElementById("workout-erg-panel");
+  vp?.classList.toggle("erg-active", on);
+  panel?.classList.toggle("erg-active", on);
+  document.getElementById("screen-workout")?.classList.toggle("erg-active", on);
+  if (panel) panel.classList.toggle("workout-compact", !!vp?.classList.contains("workout-compact"));
+}
+
 function updateWorkoutErgHud(workoutStatus) {
   if (!workoutStatus || !state.currentWorkout) {
     setElDisplay("workout-erg-panel", "none");
+    syncErgViewportState(false);
     return;
   }
+
+  syncErgViewportState(true);
 
   const step = workoutStatus.step || {};
   const stepTypeLabel = {
@@ -445,8 +459,13 @@ function updateWorkoutErgHud(workoutStatus) {
     actualPowerPill.classList.toggle("is-above", delta !== null && delta > tolerance);
     actualPowerPill.classList.toggle("is-below", delta !== null && delta < -tolerance);
     actualPowerPill.classList.toggle("is-on-target", delta !== null && Math.abs(delta) <= tolerance);
+    actualPowerPill.classList.toggle("is-waiting", delta === null);
   }
-  if (messageBanner) messageBanner.textContent = workoutStatus.textMessage || step.text || "Mantén el ritmo";
+  if (messageBanner) {
+    const msg = workoutStatus.textMessage || step.text || "";
+    messageBanner.textContent = msg;
+    messageBanner.classList.toggle("visible", Boolean(msg));
+  }
 
   if (nextName) {
     nextName.textContent = workoutStatus.nextStep ? (workoutStatus.nextStep.text || stepTypeLabel) : "Fin del entrenamiento";
@@ -456,7 +475,15 @@ function updateWorkoutErgHud(workoutStatus) {
       ? `${formatWorkoutTimer(workoutStatus.nextStep.durationSeconds)} · ${Math.round(workoutStatus.nextStepWatts || 0)} W`
       : "Sesión completa";
   }
-  if (biasLabel) biasLabel.textContent = `Bias: ${Math.round(workoutStatus.biasWatts || 0)} W`;
+  if (biasLabel) {
+    const bias = Math.round(workoutStatus.biasWatts || 0);
+    const base = Math.round(workoutStatus.baseTargetWatts || workoutStatus.targetWatts || 0);
+    const effective = Math.round(workoutStatus.targetWatts || 0);
+    biasLabel.textContent = bias === 0
+      ? "Bias: 0 W"
+      : `Bias: ${bias > 0 ? "+" : ""}${bias} W · Objetivo ${effective} W`;
+    biasLabel.title = bias === 0 ? "Sin ajuste de intensidad" : `Base ${base} W, ajuste ${bias > 0 ? "+" : ""}${bias} W`;
+  }
   if (timelineProgress) {
     const total = Math.max(1, state.currentWorkout.totalDurationSeconds || 1);
     timelineProgress.textContent = `${formatWorkoutTimer(state.elapsedSeconds || 0)} / ${formatWorkoutTimer(total)}`;
@@ -848,7 +875,8 @@ function configureWorkoutHudForMode() {
   setElDisplay("hud-profile", isRoute ? "flex" : "none");
   setElDisplay("hud-elevation-footer", isRoute ? "block" : "none");
   setElDisplay("workout-map", isRoute ? "block" : "none");
-  setElDisplay("workout-erg-panel", isErg ? "block" : "none");
+  setElDisplay("workout-erg-panel", isErg ? "flex" : "none");
+  syncErgViewportState(isErg);
 
   setElDisplay("btn-toggle-3d", isRoute ? "block" : "none");
   setElDisplay("btn-orient-toggle", isRoute ? "block" : "none");

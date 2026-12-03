@@ -986,6 +986,11 @@
     bottom: calc(214px + var(--workout-safe-bottom, 0px));
 }
 
+.workout-viewport.erg-active .virtual-gear-control {
+    bottom: calc(16px + var(--workout-safe-bottom, 0px));
+    z-index: 25;
+}
+
 .workout-viewport.workout-compact .virtual-gear-control,
 .workout-viewport.workout-compact.elevation-visible .virtual-gear-control {
     position: absolute;
@@ -998,6 +1003,11 @@
     justify-content: center;
     padding: 6px 8px;
     z-index: 16;
+}
+
+.workout-viewport.workout-compact.erg-active .virtual-gear-control {
+    bottom: calc(68px + var(--workout-safe-bottom, 0px));
+    z-index: 25;
 }
 
 .virtual-gear-control strong {

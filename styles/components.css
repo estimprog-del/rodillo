@@ -591,6 +591,7 @@
     max-width: 1100px;
     margin: 0 auto;
     width: 100%;
+    min-height: 0;
 }
 @media (min-width: 820px) {
     .workout-erg-hero {
@@ -706,6 +707,13 @@
 .workout-live-power-pill.is-on-target {
     border-color: rgba(74, 222, 128, 0.55);
     background: rgba(74, 222, 128, 0.1);
+}
+.workout-live-power-pill.is-waiting {
+    border-color: rgba(251, 191, 36, 0.45);
+    background: rgba(251, 191, 36, 0.08);
+}
+.workout-live-power-pill.is-waiting .workout-target-pill-val {
+    color: #fbbf24;
 }
 .workout-live-power-pill .workout-target-pill-val {
     color: #67e8f9;
@@ -831,6 +839,7 @@
     border-radius: 16px;
     background: rgba(12, 12, 20, 0.88);
     border: 1px solid var(--glass-border);
+    flex-shrink: 0;
 }
 .workout-timeline-title {
     display: flex;
@@ -886,5 +895,56 @@
     .workout-timeline-legend {
         order: 3;
         width: 100%;
+    }
+}
+
+.workout-erg-overlay.erg-active {
+    padding-bottom: 96px;
+}
+
+.workout-erg-overlay.erg-active.workout-compact {
+    padding: 74px 10px calc(142px + var(--workout-safe-bottom, 0px));
+    gap: 10px;
+    justify-content: flex-start;
+    overflow: hidden;
+}
+
+.workout-erg-overlay.erg-active.workout-compact .workout-erg-hero {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    gap: 10px;
+    padding-right: 2px;
+}
+
+.workout-erg-overlay.erg-active.workout-compact .workout-active-step-card,
+.workout-erg-overlay.erg-active.workout-compact .workout-sidebar-card {
+    padding: 14px;
+    border-radius: 14px;
+}
+
+.workout-erg-overlay.erg-active.workout-compact .workout-step-countdown-val {
+    font-size: clamp(34px, 10vw, 48px);
+}
+
+.workout-erg-overlay.erg-active.workout-compact .workout-target-pill-val {
+    font-size: 20px;
+}
+
+.workout-erg-overlay.erg-active.workout-compact .workout-timeline-footer {
+    padding: 10px 12px;
+    border-radius: 12px;
+}
+
+.workout-erg-overlay.erg-active.workout-compact .workout-timeline-container {
+    height: 72px;
+}
+
+@media (max-width: 820px) {
+    .workout-erg-overlay.erg-active {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+    .workout-erg-hero {
+        gap: 12px;
     }
 }
