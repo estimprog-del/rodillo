@@ -33,7 +33,7 @@
             src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9502487507498967"
             crossorigin="anonymous"
         ></script>
-      <script type="module" crossorigin src="/rodillo/assets/index-HImr6Ho2.js"></script>
+      <script type="module" crossorigin src="/rodillo/assets/index-Bl7nU9as.js"></script>
       <link rel="stylesheet" crossorigin href="/rodillo/assets/index-DotHE90-.css">
     </head>
     <body>
@@ -3544,7 +3544,7 @@
           <div class="modal-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px;">
             <div>
               <h3 style="margin: 0; font-size: 1.25rem;">🎮 Mandos Zwift Click</h3>
-              <p style="margin: 4px 0 0; font-size: 12px; color: #8b949e;">Cada mando tiene 5 botones. Asigna una acción a pulsación corta y otra a pulsación larga (mantén el botón); se guarda automáticamente en tu perfil. Mantén pulsado marcha/bias/zoom para repetir automáticamente.</p>
+              <p style="margin: 4px 0 0; font-size: 12px; color: #8b949e;">Cada mando tiene 5 botones. Asigna una acción a pulsación corta (normal) y, opcionalmente, otra acción distinta a pulsación larga (mantén el botón). Se guarda automáticamente en tu perfil.</p>
             </div>
             <button id="btn-close-zwift-click" class="btn btn-dark" type="button" style="padding: 6px 14px; border-radius: 8px; white-space: nowrap;">Cerrar</button>
           </div>
@@ -3558,12 +3558,32 @@
             <div class="zwift-click-grid">
               <section class="zwift-click-panel is-active" data-side="LEFT" aria-label="Mando izquierdo">
                 <h4 class="zwift-click-title">Mando izquierdo · flechas + MINUS</h4>
-                <div class="zwift-click-rows" id="zwift-click-rows-LEFT"></div>
+
+                <div class="zwift-click-press-group">
+                  <h5 class="zwift-click-press-label">Pulsación corta (normal)</h5>
+                  <div class="zwift-click-rows" id="zwift-click-rows-LEFT-short"></div>
+                </div>
+
+                <div class="zwift-click-press-group zwift-click-press-group-long">
+                  <h5 class="zwift-click-press-label">Pulsación larga (mantener)</h5>
+                  <div class="zwift-click-rows" id="zwift-click-rows-LEFT-long"></div>
+                </div>
+
                 <button id="btn-zwift-restore-LEFT" class="btn btn-secondary zwift-click-restore" type="button">Restaurar este mando</button>
               </section>
               <section class="zwift-click-panel" data-side="RIGHT" aria-label="Mando derecho">
                 <h4 class="zwift-click-title">Mando derecho · PLUS + A/B/Y/Z</h4>
-                <div class="zwift-click-rows" id="zwift-click-rows-RIGHT"></div>
+
+                <div class="zwift-click-press-group">
+                  <h5 class="zwift-click-press-label">Pulsación corta (normal)</h5>
+                  <div class="zwift-click-rows" id="zwift-click-rows-RIGHT-short"></div>
+                </div>
+
+                <div class="zwift-click-press-group zwift-click-press-group-long">
+                  <h5 class="zwift-click-press-label">Pulsación larga (mantener)</h5>
+                  <div class="zwift-click-rows" id="zwift-click-rows-RIGHT-long"></div>
+                </div>
+
                 <button id="btn-zwift-restore-RIGHT" class="btn btn-secondary zwift-click-restore" type="button">Restaurar este mando</button>
               </section>
             </div>
