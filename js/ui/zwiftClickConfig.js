@@ -43,31 +43,33 @@ function renderOptions(currentAction) {
     .join("");
 }
 
+function renderButtonRow(side, button, press) {
+  const mapping = getZwiftClickMapping();
+  const current = (mapping[side] && mapping[side][button]) || { short: "none", long: "none" };
+  const value = press === "short" ? current.short : current.long;
+  return `
+    <div class="zwift-click-row" data-side="${side}" data-button="${button}" data-press="${press}">
+      <span class="zwift-click-key">${ZWIFT_CLICK_BUTTON_LABELS[button]}</span>
+      <select
+        data-side="${side}"
+        data-button="${button}"
+        data-press="${press}"
+        aria-label="Pulsación ${press === "short" ? "corta" : "larga (mantener)"} del botón ${ZWIFT_CLICK_BUTTON_LABELS[button]} (${SIDE_NAMES[side]})"
+      >${renderOptions(value)}</select>
+    </div>
+  `;
+}
+
 function renderMapping() {
   const mapping = getZwiftClickMapping();
   for (const side of SIDES) {
-    const container = document.getElementById(`zwift-click-rows-${side}`);
-    if (!container) continue;
-    container.innerHTML = ZWIFT_CLICK_BUTTONS_BY_SIDE[side].map((button) => {
-      const current = mapping[side][button] || { short: "none", long: "none" };
-      return `
-        <div class="zwift-click-row" data-side="${side}" data-button="${button}">
-          <span class="zwift-click-key">${ZWIFT_CLICK_BUTTON_LABELS[button]}</span>
-          <select
-            data-side="${side}"
-            data-button="${button}"
-            data-press="short"
-            aria-label="Pulsación corta del botón ${ZWIFT_CLICK_BUTTON_LABELS[button]} (${SIDE_NAMES[side]})"
-          >${renderOptions(current.short)}</select>
-          <select
-            data-side="${side}"
-            data-button="${button}"
-            data-press="long"
-            aria-label="Pulsación larga (mantener) del botón ${ZWIFT_CLICK_BUTTON_LABELS[button]} (${SIDE_NAMES[side]})"
-          >${renderOptions(current.long)}</select>
-        </div>
-      `;
-    }).join("");
+    for (const press of ["short", "long"]) {
+      const container = document.getElementById(`zwift-click-rows-${side}-${press}`);
+      if (!container) continue;
+      container.innerHTML = ZWIFT_CLICK_BUTTONS_BY_SIDE[side]
+        .map((button) => renderButtonRow(side, button, press))
+        .join("");
+    }
   }
 }
 
@@ -142,6 +144,7 @@ export function initZwiftClickConfig() {
     if (press === "short") mapping[side][button].short = select.value;
     else if (press === "long") mapping[side][button].long = select.value;
     saveZwiftClickMapping(mapping);
+    renderMapping();
     showToast("Mapeo guardado", "info", 800);
   });
 
@@ -169,14 +172,16 @@ export function initZwiftClickConfig() {
     if (window.matchMedia("(max-width: 767px)").matches) {
       setActiveTab(side);
     }
-    const row = modal.querySelector(
+    const rows = modal.querySelectorAll(
       `.zwift-click-row[data-side="${side}"][data-button="${button}"]`,
     );
-    if (!row) return;
-    row.classList.add("is-detected");
-    window.clearTimeout(row._detectedTimer);
-    row._detectedTimer = window.setTimeout(() => {
-      row.classList.remove("is-detected");
-    }, 2500);
+    if (!rows.length) return;
+    for (const row of rows) {
+      row.classList.add("is-detected");
+      window.clearTimeout(row._detectedTimer);
+      row._detectedTimer = window.setTimeout(() => {
+        row.classList.remove("is-detected");
+      }, 2500);
+    }
   });
 }
