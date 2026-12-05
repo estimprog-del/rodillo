@@ -540,20 +540,21 @@ export function createSensorConnectionsController() {
 
   function syncZwiftClickHudStatus() {
     // Un solo indicador: al conectar un puck (izquierdo o derecho) funcionan ambos mandos.
-    const conn = zwiftClickConnections.LEFT;
+    const sides = [zwiftClickConnections.LEFT, zwiftClickConnections.RIGHT];
     const icon = document.getElementById("indicator-ZWIFT-CLICK");
     if (!icon) return;
-    const connected = conn.status === "CONECTADO";
-    const connecting = conn.status === "CONECTANDO" || conn.status === "BUSCANDO";
+    const connected = sides.some((c) => c && c.status === "CONECTADO");
+    const connecting = !connected && sides.some((c) => c && (c.status === "CONECTANDO" || c.status === "BUSCANDO"));
+    const canReconnect = !connected && !connecting;
     icon.className = "indicator-icon" +
       (connected ? " active" : connecting ? " connecting" : " disconnected");
-    icon.title = connected
-      ? "Mandos Zwift Click: conectado"
-      : "Mandos Zwift Click: desconectado";
-    icon.setAttribute(
-      "aria-label",
-      `${icon.title}. Pulsa para conectar.`,
-    );
+    icon.classList.toggle("reconnect-available", canReconnect);
+    icon.title = `Mandos Zwift Click: ${
+      connected ? "conectado" : connecting ? "conectando" : "desconectado"
+    }${canReconnect ? ". Pulsa para conectar" : ""}`;
+    icon.setAttribute("aria-label", icon.title);
+    icon.setAttribute("aria-disabled", String(!canReconnect));
+    icon.tabIndex = canReconnect ? 0 : -1;
   }
 
   function initSensorReconnectControls() {
@@ -574,6 +575,8 @@ export function createSensorConnectionsController() {
 
         // Los mandos Zwift Click usan su propia conexión BLE (una a la vez).
         if (id === "indicator-ZWIFT-CLICK") {
+          const sides = [zwiftClickConnections.LEFT, zwiftClickConnections.RIGHT];
+          if (sides.some((c) => c && c.status !== "DESCONECTADO")) return;
           if (typeof window.connectZwiftClick === "function") {
             void window.connectZwiftClick("LEFT");
           }

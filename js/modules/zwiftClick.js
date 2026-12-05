@@ -277,7 +277,7 @@ const LOW_BATTERY_CRITICAL_PERCENT = 5;
 // El Click v2 exige un desbloqueo periódico con Zwift (~24 h). Si el mando
 // está conectado pero no envía ninguna pulsación en este tiempo, es probable
 // que necesite ese desbloqueo: se avisa una vez por conexión.
-const UNLOCK_HINT_DELAY_MS = 75000;
+const UNLOCK_HINT_DELAY_MS = 180000;
 
 function clearUnlockHintTimer(side) {
   const conn = connections[side];
@@ -655,7 +655,9 @@ async function connect(side) {
   conn.batteryWarned10 = false;
   conn.batteryWarned5 = false;
   isConnecting[side] = true;
+  conn.status = "CONECTANDO";
   updateStatus("CLICK", "CONECTANDO...");
+  window.syncZwiftClickHudStatus?.();
   try {
     // Un solo requestDevice: reintentar consume el user gesture y provoca
     // SecurityError en el fallback. Usamos filtros amplios en una sola llamada.
