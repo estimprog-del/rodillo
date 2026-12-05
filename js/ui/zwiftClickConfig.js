@@ -47,8 +47,11 @@ function renderButtonRow(side, button, press) {
   const mapping = getZwiftClickMapping();
   const current = (mapping[side] && mapping[side][button]) || { short: "none", long: "none" };
   const value = press === "short" ? current.short : current.long;
+  const isLongActive = press === "long" && value !== "none";
+  const isShortActive = press === "short" && value !== "none" && value !== "none";
+  const rowClasses = isLongActive ? "long-active" : "";
   return `
-    <div class="zwift-click-row" data-side="${side}" data-button="${button}" data-press="${press}">
+    <div class="zwift-click-row ${rowClasses}" data-side="${side}" data-button="${button}" data-press="${press}">
       <span class="zwift-click-key">${ZWIFT_CLICK_BUTTON_LABELS[button]}</span>
       <select
         data-side="${side}"

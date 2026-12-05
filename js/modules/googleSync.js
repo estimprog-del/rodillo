@@ -833,6 +833,7 @@ export async function syncGoogleOnUserScreen(expectedEmail = null) {
         finish();
       } catch (error) {
         console.error("Error sincronizando Google en pantalla de usuario:", error);
+        // Mostrar mensaje más concreto según tipo de error
         if (error.message === "GOOGLE_TIMEOUT") {
           const reintentar = await showConfirm(
             "El popup de Google ha tardado demasiado. ¿Quieres intentarlo de nuevo?",
@@ -842,10 +843,17 @@ export async function syncGoogleOnUserScreen(expectedEmail = null) {
             setTimeout(() => syncGoogleOnUserScreen(expectedEmail), 100);
             return;
           }
-        }
-
-        // Fallback Modo Offline: si esperábamos un email y hubo un error o popup cancelado
-        if (expectedEmail) {
+          showToast("El popup de Google no respondió a tiempo. Inténtalo de nuevo.", "warning");
+        } else if (error.message && error.message.includes("blocked")) {
+          showToast("El popup de Google fue bloqueado. Permite popups para este sitio en la configuración de tu navegador e inténtalo de nuevo.", "warning");
+        } else if (error.message === "DRIVE_PERMISSIONS_REQUIRED") {
+          showToast("Conectado a Google. Para sincronizar backups, concede permisos de Drive desde el indicador del header o Ajustes.", "info");
+        } else if (error.message && error.message.includes("invalid_client")) {
+          showToast("Error de cliente de Google. Contacta con el administrador de la aplicación.", "error");
+        } else if (error.message && error.message.includes("popup")) {
+          showToast("Error al abrir el popup de Google. Recarga la página y vuelve a intentarlo.", "error");
+        } else if (expectedEmail) {
+          // Fallback modo offline cuando esperábamos un email y falla el login
           try {
             const users = await DbManager.getAllUsers();
             const targetUser = users.find((u) => u.googleEmail === expectedEmail);
@@ -872,13 +880,9 @@ export async function syncGoogleOnUserScreen(expectedEmail = null) {
           } catch (fallbackErr) {
             console.error("Error en fallback offline:", fallbackErr);
           }
-        }
-
-        if (error.message === "DRIVE_PERMISSIONS_REQUIRED") {
-          showToast("Conectado a Google. Para sincronizar backups, concede permisos de Drive desde el indicador del header o Ajustes.", "info");
+          showToast("No se pudo sincronizar con Google. Se intentará en segundo plano.", "warning");
         } else {
           showToast(error?.message || "No se pudo sincronizar con Google.", "error");
-          try { await loadProfilesGrid(); } catch (e) {}
         }
         finish();
       }
