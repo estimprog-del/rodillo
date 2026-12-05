@@ -719,150 +719,165 @@ export async function syncGoogleOnUserScreen(expectedEmail = null) {
     hideGoogleLoading();
   }, 30000);
   try {
+    // Helper para asegurar que el loading se oculte antes de cualquier return
+    const finish = () => { hideGoogleLoading(); };
     try {
-      if (!isGoogleConfigured()) {
-        showToast("Google Drive no está configurado (falta VITE_GOOGLE_CLIENT_ID).", "warning");
-        return;
-      }
-      await connectGoogle();
-      console.log("[GoogleSync] sync accountEmail:", accountEmail, "token:", !!accessToken);
-      if (!accessToken || !accountEmail) {
-        showToast("No se pudo conectar con Google.", "error");
-        return;
-      }
-
-      // Si se esperaba un email específico (clic en perfil vinculado), verificar coincidencia
-      if (expectedEmail && accountEmail && accountEmail !== expectedEmail) {
-        showToast(
-          `La cuenta de Google (${accountEmail}) no coincide con el perfil seleccionado (${expectedEmail}).`,
-          "warning"
-        );
-        return;
-      }
-
-      // Intentar sincronizar backup de Drive (opcional: no bloquea si no hay permisos)
       try {
-        const file = await findBackupFile();
-        console.log("[GoogleSync] sync backup file:", file?.id, file?.name);
-        if (file) {
-          showToast("Descargando backup de Google Drive...", "info");
-          const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`);
-          const text = await res.text();
-          let parsed;
-          try {
-            parsed = JSON.parse(text);
-          } catch (e) {
-            throw new Error("El backup de Google Drive no es JSON válido.");
-          }
-          if (isEncryptedBackup(parsed)) {
-            const plain = await decryptBackupJson(parsed, DEFAULT_BACKUP_PASSWORD);
-            parsed = JSON.parse(plain);
-          }
-          await DbManager.mergeBackupData(parsed);
-          showToast("Datos sincronizados desde Google Drive.", "success");
-        } else {
-          showToast("No hay backup previo en Drive; se creará uno nuevo al guardar.", "info");
-        }
-      } catch (driveError) {
-        console.warn("[GoogleSync] No se pudo sincronizar backup de Drive:", driveError.message);
-        if (!driveError.message.includes("insufficientPermissions") && !driveError.message.includes("ACCESS_TOKEN_SCOPE_INSUFFICIENT")) {
-          showToast("No se pudo sincronizar el backup de Google Drive. Puedes conceder permisos desde Ajustes.", "warning");
-        }
-      }
-
-      // Buscar perfil vinculado a esta cuenta Google
-      const users = await DbManager.getAllUsers();
-      let user = users.find((u) => u.googleEmail === accountEmail);
-
-      if (!user) {
-        // No hay perfil vinculado → ofrecer vincular a existente o crear nuevo
-        user = await _askLinkOrCreate(users, accountEmail, accountName, accountPicture);
-        if (!user) {
-          // Usuario canceló
-          showToast("Acceso cancelado.", "info");
+        if (!isGoogleConfigured()) {
+          showToast("Google Drive no está configurado (falta VITE_GOOGLE_CLIENT_ID).", "warning");
+          finish();
           return;
         }
-      } else {
-        // Perfil encontrado: actualizar nombre/avatar si han cambiado en Google
-        const updates = {};
-        // No pisar el nombre si el usuario lo cambio localmente (solo si estaba vacio)
-        if (accountName && (!user.name || user.name === user.googleEmail?.split("@")[0])) updates.name = accountName;
-        // Respetar foto local personalizada (data:); solo asignar foto de Google si no tiene ninguna
-        const hasLocalAvatar = Boolean(user.avatarUrl || user.imageUri);
-        if (accountPicture && !hasLocalAvatar) {
-          updates.avatarUrl = accountPicture;
-          updates.imageUri = accountPicture;
-        }
-        if (Object.keys(updates).length > 0) {
-          const updated = { ...user, ...updates, updatedAt: Date.now() };
-          await DbManager.updateUser(updated);
-          user = await DbManager.getUserById(user.id);
-        }
-      }
-
-      if (!user) {
-        throw new Error("No se pudo crear o seleccionar el perfil.");
-      }
-
-      selectUser(user);
-      saveStateToLocalStorage();
-      if (window._loadDashboardHeader) window._loadDashboardHeader(state);
-      if (window._navigateTo) {
-        window._navigateTo("dashboard");
-      } else {
-        console.warn("navigateTo no disponible; recargando perfiles.");
-        await loadProfilesGrid();
-      }
-    } catch (error) {
-      console.error("Error sincronizando Google en pantalla de usuario:", error);
-      if (error.message === "GOOGLE_TIMEOUT") {
-        const reintentar = await showConfirm(
-          "El popup de Google ha tardado demasiado. ¿Quieres intentarlo de nuevo?",
-          "Reintentar", "primary"
-        );
-        if (reintentar) {
-          setTimeout(() => syncGoogleOnUserScreen(expectedEmail), 100);
+        await connectGoogle();
+        console.log("[GoogleSync] sync accountEmail:", accountEmail, "token:", !!accessToken);
+        if (!accessToken || !accountEmail) {
+          showToast("No se pudo conectar con Google.", "error");
+          finish();
           return;
         }
-      }
 
-      // Fallback Modo Offline: si esperábamos un email y hubo un error o popup cancelado
-      if (expectedEmail) {
+        // Si se esperaba un email específico (clic en perfil vinculado), verificar coincidencia
+        if (expectedEmail && accountEmail && accountEmail !== expectedEmail) {
+          showToast(
+            `La cuenta de Google (${accountEmail}) no coincide con el perfil seleccionado (${expectedEmail}).`,
+            "warning"
+          );
+          finish();
+          return;
+        }
+
+        // Intentar sincronizar backup de Drive (opcional: no bloquea si no hay permisos)
         try {
-          const users = await DbManager.getAllUsers();
-          const targetUser = users.find((u) => u.googleEmail === expectedEmail);
-          if (targetUser) {
-            const enterOffline = await showConfirm(
-              `No se pudo conectar con Google (${error?.message || "sin conexión"}).\n\n¿Deseas acceder en Modo Offline con los datos locales guardados en este dispositivo?`,
-              "Entrar en Modo Offline",
-              "primary"
-            );
-            if (enterOffline) {
-              selectUser(targetUser);
-              saveStateToLocalStorage();
-              showToast("Acceso en Modo Offline (sin sincronización con Drive).", "warning");
-              if (window._loadDashboardHeader) window._loadDashboardHeader(state);
-              if (window._navigateTo) {
-                window._navigateTo("dashboard");
-              } else {
-                await loadProfilesGrid();
-              }
-              return;
+          const file = await findBackupFile();
+          console.log("[GoogleSync] sync backup file:", file?.id, file?.name);
+          if (file) {
+            showToast("Descargando backup de Google Drive...", "info");
+            const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`);
+            const text = await res.text();
+            let parsed;
+            try {
+              parsed = JSON.parse(text);
+            } catch (e) {
+              throw new Error("El backup de Google Drive no es JSON válido.");
             }
+            if (isEncryptedBackup(parsed)) {
+              const plain = await decryptBackupJson(parsed, DEFAULT_BACKUP_PASSWORD);
+              parsed = JSON.parse(plain);
+            }
+            await DbManager.mergeBackupData(parsed);
+            showToast("Datos sincronizados desde Google Drive.", "success");
+          } else {
+            showToast("No hay backup previo en Drive; se creará uno nuevo al guardar.", "info");
           }
-        } catch (fallbackErr) {
-          console.error("Error en fallback offline:", fallbackErr);
+        } catch (driveError) {
+          console.warn("[GoogleSync] No se pudo sincronizar backup de Drive:", driveError.message);
+          if (!driveError.message.includes("insufficientPermissions") && !driveError.message.includes("ACCESS_TOKEN_SCOPE_INSUFFICIENT")) {
+            showToast("No se pudo sincronizar el backup de Google Drive. Puedes conceder permisos desde Ajustes.", "warning");
+          }
         }
-      }
 
-      if (error.message === "DRIVE_PERMISSIONS_REQUIRED") {
-        showToast("Conectado a Google. Para sincronizar backups, concede permisos de Drive desde el indicador del header o Ajustes.", "info");
-      } else {
-        showToast(error?.message || "No se pudo sincronizar con Google.", "error");
-        try { await loadProfilesGrid(); } catch (e) {}
+        // Buscar perfil vinculado a esta cuenta Google
+        const users = await DbManager.getAllUsers();
+        let user = users.find((u) => u.googleEmail === accountEmail);
+
+        if (!user) {
+          // No hay perfil vinculado → ofrecer vincular a existente o crear nuevo
+          user = await _askLinkOrCreate(users, accountEmail, accountName, accountPicture);
+          if (!user) {
+            // Usuario canceló
+            showToast("Acceso cancelado.", "info");
+            finish();
+            return;
+          }
+        } else {
+          // Perfil encontrado: actualizar nombre/avatar si han cambiado en Google
+          const updates = {};
+          // No pisar el nombre si el usuario lo cambio localmente (solo si estaba vacio)
+          if (accountName && (!user.name || user.name === user.googleEmail?.split("@")[0])) updates.name = accountName;
+          // Respetar foto local personalizada (data:); solo asignar foto de Google si no tiene ninguna
+          const hasLocalAvatar = Boolean(user.avatarUrl || user.imageUri);
+          if (accountPicture && !hasLocalAvatar) {
+            updates.avatarUrl = accountPicture;
+            updates.imageUri = accountPicture;
+          }
+          if (Object.keys(updates).length > 0) {
+            const updated = { ...user, ...updates, updatedAt: Date.now() };
+            await DbManager.updateUser(updated);
+            user = await DbManager.getUserById(user.id);
+          }
+        }
+
+        if (!user) {
+          throw new Error("No se pudo crear o seleccionar el perfil.");
+        }
+
+        selectUser(user);
+        saveStateToLocalStorage();
+        if (window._loadDashboardHeader) window._loadDashboardHeader(state);
+        if (window._navigateTo) {
+          window._navigateTo("dashboard");
+        } else {
+          console.warn("navigateTo no disponible; recargando perfiles.");
+          await loadProfilesGrid();
+        }
+        finish();
+      } catch (error) {
+        console.error("Error sincronizando Google en pantalla de usuario:", error);
+        if (error.message === "GOOGLE_TIMEOUT") {
+          const reintentar = await showConfirm(
+            "El popup de Google ha tardado demasiado. ¿Quieres intentarlo de nuevo?",
+            "Reintentar", "primary"
+          );
+          if (reintentar) {
+            setTimeout(() => syncGoogleOnUserScreen(expectedEmail), 100);
+            return;
+          }
+        }
+
+        // Fallback Modo Offline: si esperábamos un email y hubo un error o popup cancelado
+        if (expectedEmail) {
+          try {
+            const users = await DbManager.getAllUsers();
+            const targetUser = users.find((u) => u.googleEmail === expectedEmail);
+            if (targetUser) {
+              const enterOffline = await showConfirm(
+                `No se pudo conectar con Google (${error?.message || "sin conexión"}).\n\n¿Deseas acceder en Modo Offline con los datos locales guardados en este dispositivo?`,
+                "Entrar en Modo Offline",
+                "primary"
+              );
+              if (enterOffline) {
+                selectUser(targetUser);
+                saveStateToLocalStorage();
+                showToast("Acceso en Modo Offline (sin sincronización con Drive).", "warning");
+                if (window._loadDashboardHeader) window._loadDashboardHeader(state);
+                if (window._navigateTo) {
+                  window._navigateTo("dashboard");
+                } else {
+                  await loadProfilesGrid();
+                }
+                finish();
+                return;
+              }
+            }
+          } catch (fallbackErr) {
+            console.error("Error en fallback offline:", fallbackErr);
+          }
+        }
+
+        if (error.message === "DRIVE_PERMISSIONS_REQUIRED") {
+          showToast("Conectado a Google. Para sincronizar backups, concede permisos de Drive desde el indicador del header o Ajustes.", "info");
+        } else {
+          showToast(error?.message || "No se pudo sincronizar con Google.", "error");
+          try { await loadProfilesGrid(); } catch (e) {}
+        }
+        finish();
       }
+    } finally {
+      // Seguro adicional: si por alguna razón el finish anterior no se llamó
+      hideGoogleLoading();
     }
-  } finally {
+  } catch (criticalError) {
+    console.error("Error crítico en syncGoogleOnUserScreen:", criticalError);
     hideGoogleLoading();
   }
 }
