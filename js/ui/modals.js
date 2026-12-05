@@ -1,5 +1,5 @@
 import { showModal, hideModal } from "../modules/ui.js";
-import { state, saveStateToLocalStorage } from "../modules/state.js";
+import { state, saveStateToLocalStorage, rememberRouteOptions } from "../modules/state.js";
 import { showToast } from "../modules/toast.js";
 import { resetAddUserAvatar, prepareEditUserAvatar } from "./userView.js";
 import { sliceRouteSegment } from "../core/routeLibrary.js";
@@ -376,6 +376,8 @@ export function updateRouteSegmentControls() {
 
   const warmupToggle = document.getElementById("route-warmup-toggle");
   if (warmupToggle) warmupToggle.checked = Boolean(state.routeWarmupEnabled);
+  const cooldownToggle = document.getElementById("route-cooldown-toggle");
+  if (cooldownToggle) cooldownToggle.checked = Boolean(state.routeCooldownEnabled);
 
   const resetBtn = document.getElementById("btn-route-segment-reset");
   if (resetBtn) {
@@ -383,10 +385,21 @@ export function updateRouteSegmentControls() {
       if (startInput) startInput.value = "0";
       if (endInput) endInput.value = totalKm.toFixed(1);
       if (warmupToggle) warmupToggle.checked = false;
+      if (cooldownToggle) cooldownToggle.checked = false;
       state.routeWarmupEnabled = false;
+      state.routeCooldownEnabled = false;
+      rememberRouteOptions();
+      saveStateToLocalStorage();
       updateSummary(true);
     };
   }
+}
+
+/** Activa el boton de empezar sesion solo si hay una ruta cargada. */
+export function updateRouteModalConfirmState() {
+  const confirmBtn = document.getElementById("btn-modal-confirm");
+  if (!confirmBtn) return;
+  confirmBtn.disabled = !(state.routePoints && state.routePoints.length >= 2);
 }
 
 export function applyRouteSegmentSelection() {
@@ -408,6 +421,10 @@ export function applyRouteSegmentSelection() {
 
   const warmupToggle = document.getElementById("route-warmup-toggle");
   state.routeWarmupEnabled = Boolean(warmupToggle?.checked);
+  const cooldownToggle = document.getElementById("route-cooldown-toggle");
+  state.routeCooldownEnabled = Boolean(cooldownToggle?.checked);
+  rememberRouteOptions();
+  saveStateToLocalStorage();
 
   const { points, elevations, distances, name } = state.originalRoute;
   const totalKm = distances.length > 0 ? distances[distances.length - 1] : 0;
@@ -457,6 +474,7 @@ export function openRouteModal() {
   if (routeModal) {
     routeModal.classList.add("active");
     updateRouteSegmentControls();
+    updateRouteModalConfirmState();
 
     const realismSlider = document.getElementById("realism-slider");
     const realismValueSpan = document.getElementById("realism-value");
@@ -503,6 +521,11 @@ export function promptResumeRoute({ routeName, completedKm, totalRouteKm }) {
       continueBtn.textContent = `⏩ Continuar desde el Km ${completedKm.toFixed(1)}`;
     }
 
+    const warmupCb = document.getElementById("resume-route-warmup");
+    const cooldownCb = document.getElementById("resume-route-cooldown");
+    if (warmupCb) warmupCb.checked = Boolean(state.routeWarmupEnabled);
+    if (cooldownCb) cooldownCb.checked = Boolean(state.routeCooldownEnabled);
+
     const cleanup = () => {
       hideModal("resume-route");
       continueBtn?.removeEventListener("click", onContinue);
@@ -511,13 +534,18 @@ export function promptResumeRoute({ routeName, completedKm, totalRouteKm }) {
     };
 
     const onContinue = () => {
-      const warmupCb = document.getElementById("resume-route-warmup");
       state.routeWarmupEnabled = Boolean(warmupCb?.checked);
+      state.routeCooldownEnabled = Boolean(cooldownCb?.checked);
+      rememberRouteOptions();
+      saveStateToLocalStorage();
       cleanup();
       resolve("continue");
     };
     const onRestart = () => {
       state.routeWarmupEnabled = false;
+      state.routeCooldownEnabled = Boolean(cooldownCb?.checked);
+      rememberRouteOptions();
+      saveStateToLocalStorage();
       cleanup();
       resolve("restart");
     };
@@ -538,6 +566,7 @@ export function promptResumeRoute({ routeName, completedKm, totalRouteKm }) {
 if (typeof window !== "undefined") {
   window.openRouteModal = openRouteModal;
   window.updateRouteSegmentControls = updateRouteSegmentControls;
+  window.updateRouteModalConfirmState = updateRouteModalConfirmState;
   window.promptResumeRoute = promptResumeRoute;
 }
 

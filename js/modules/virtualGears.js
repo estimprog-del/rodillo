@@ -50,6 +50,28 @@ export function getVirtualGearRatio(gear) {
   return VIRTUAL_GEAR_RATIOS[clampVirtualGear(gear) - 1];
 }
 
+/**
+ * Factor para convertir la velocidad física del rodillo en velocidad virtual:
+ *   velocidadVirtual = velocidadRodillo * (ratioMarcha / ratioMarchaNeutra)
+ *
+ * La marcha neutra (11) representa el plato/piñón físico configurado, así que
+ * en ella el factor es 1 y la velocidad coincide exactamente con la del rodillo.
+ * Esto es consistente con calculateVirtualResistanceSlope, que también toma la
+ * marcha neutra como referencia.
+ */
+export function calculateVirtualSpeedFactor(gear) {
+  const virtualRatio = getVirtualGearRatio(gear);
+  const neutralRatio = getVirtualGearRatio(DEFAULT_VIRTUAL_GEAR);
+  if (
+    !Number.isFinite(virtualRatio) ||
+    !Number.isFinite(neutralRatio) ||
+    neutralRatio <= 0
+  ) {
+    return 1;
+  }
+  return virtualRatio / neutralRatio;
+}
+
 export function getVirtualGearLabel(gear) {
   return REAL_SEQUENTIAL_GEARS[clampVirtualGear(gear) - 1].label;
 }

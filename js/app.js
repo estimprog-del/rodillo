@@ -15,6 +15,7 @@ import {
   saveStateToLocalStorage,
   loadStateFromLocalStorage,
   loadWorkoutLayoutForUser,
+  rememberVirtualGearSetup,
 } from "./modules/state.js";
 import { initNavigation } from "./ui/navigation.js";
 import { loadDashboardHeader } from "./ui/dashboard.js";
@@ -48,6 +49,7 @@ import {
   formatVirtualGear,
   formatVirtualGearLines,
   getVirtualGearRatio,
+  calculateVirtualSpeedFactor,
 } from "./modules/virtualGears.js";
 import { exportAllData, getBackupStatus } from "./db.js";
 import { initZwiftClick } from "./modules/zwiftClick.js";
@@ -741,6 +743,9 @@ function cacheUiElements() {
 function showRouteModal() {
   if (UI.routeModal) {
     UI.routeModal.classList.add("active");
+    if (typeof window.updateRouteModalConfirmState === "function") {
+      window.updateRouteModalConfirmState();
+    }
 
     const savedRealism = localStorage.getItem("rodilloint_realism");
     if (savedRealism) {
@@ -1162,13 +1167,25 @@ function onCadenceReceived(cad) {
   if (state.isSessionActive && cad > 5) resumeSessionOnMovement();
 }
 
+function getVirtualSpeedFactor() {
+  if (!state.virtualGearsEnabled) return 1;
+  return calculateVirtualSpeedFactor(state.virtualGear);
+}
+
+function applyVirtualSpeedFactor(speedKph) {
+  const speed = Number(speedKph) || 0;
+  if (speed <= 0) return 0;
+  return speed * getVirtualSpeedFactor();
+}
+
 function onSpeedReceived(speedKph, hasWheelRevolution = speedKph > 0) {
   sensorConnections.onMetricReceived("speed");
   // Seguimiento de la velocidad real del rodillo (base para el modo hibrido en descenso)
   state._lastRealSpeed = speedKph;
   state._lastRealSpeedTime = Date.now();
-  state.currentSpeed = speedKph;
-  setElText("metrics-speed", speedKph.toFixed(1));
+  // Velocidad virtual mostrada: velocidad del rodillo * (ratio virtual / ratio fisico)
+  state.currentSpeed = applyVirtualSpeedFactor(speedKph);
+  setElText("metrics-speed", state.currentSpeed.toFixed(1));
   const _speedEl = document.getElementById("metrics-speed");
   if (_speedEl) _speedEl.style.color = "";
 
@@ -1338,6 +1355,10 @@ function enterWorkoutScreen() {
   state.isPaused = false;
   state.isAutoPaused = false;
   state.isSessionActive = false;
+  state.routeCooldownActive = false;
+  state.routeCooldownRemainingSeconds = 0;
+  state.routeCooldownStarted = false;
+  setElDisplay("workout-cooldown-banner", "none");
   state.routeTotalAscent = 0;
   kilojuliosAcumulados = 0;
   state.kilojoules = 0;
@@ -1527,6 +1548,9 @@ async function handleGpxUpload(e) {
       if (label) label.textContent = file.name;
       if (typeof window.updateRouteSegmentControls === "function") {
         window.updateRouteSegmentControls();
+      }
+      if (typeof window.updateRouteModalConfirmState === "function") {
+        window.updateRouteModalConfirmState();
       }
       if (shouldRecoverFullscreen) showFullscreenRecovery();
     } else {
@@ -1874,6 +1898,10 @@ import { recordHunter } from "./modules/recordHunter.js";
 async function startSession() {
   if (!state.currentUser) return;
   recordHunter.startSession(state.currentUser.id);
+  if (needsVirtualGearSetup()) {
+    openVirtualGearSetupModal();
+    return;
+  }
   if (!sessionSafetyAcknowledged && state.sessionSafetyNoticeEnabled) {
     const acknowledgement = document.getElementById(
       "session-safety-acknowledgement",
@@ -2043,6 +2071,67 @@ function confirmSessionSafety() {
   void startSession();
 }
 
+/** Con marchas virtuales activas, el plato y el piñón son obligatorios. */
+function needsVirtualGearSetup() {
+  return (
+    state.virtualGearsEnabled &&
+    (!state.virtualGearChainring || !state.virtualGearCog)
+  );
+}
+
+/**
+ * Tarjeta previa a la sesion: pide plato y piñon cuando faltan y recuerda
+ * que la cadena debe ir lo mas recta posible.
+ */
+function openVirtualGearSetupModal() {
+  const chainringInput = document.getElementById("vg-setup-chainring");
+  const cogInput = document.getElementById("vg-setup-cog");
+  const confirmBtn = document.getElementById("btn-vg-setup-confirm");
+  const errorEl = document.getElementById("vg-setup-error");
+  const cancelBtn = document.getElementById("btn-vg-setup-cancel");
+
+  if (chainringInput) chainringInput.value = state.virtualGearChainring ?? "";
+  if (cogInput) cogInput.value = state.virtualGearCog ?? "";
+
+  const readValues = () => {
+    const chainring = Number(chainringInput?.value);
+    const cog = Number(cogInput?.value);
+    const chainringOk =
+      Number.isFinite(chainring) && chainring >= 20 && chainring <= 60;
+    const cogOk = Number.isFinite(cog) && cog >= 10 && cog <= 24;
+    return { chainring, cog, valid: chainringOk && cogOk };
+  };
+
+  const validate = () => {
+    const { valid } = readValues();
+    if (confirmBtn) confirmBtn.disabled = !valid;
+    if (errorEl) errorEl.style.display = valid ? "none" : "block";
+    return valid;
+  };
+
+  if (chainringInput) chainringInput.oninput = validate;
+  if (cogInput) cogInput.oninput = validate;
+  if (confirmBtn) {
+    confirmBtn.onclick = () => {
+      const { chainring, cog, valid } = readValues();
+      if (!valid) return;
+      state.virtualGearChainring = Math.round(chainring);
+      state.virtualGearCog = Math.round(cog);
+      rememberVirtualGearSetup();
+      saveStateToLocalStorage();
+      updateVirtualGearDisplay();
+      hideModal("virtual-gear-setup");
+      void startSession();
+    };
+  }
+  if (cancelBtn) {
+    cancelBtn.onclick = () => hideModal("virtual-gear-setup");
+  }
+
+  validate();
+  showModal("virtual-gear-setup");
+}
+
 function startTimerInterval() {
   void requestWorkoutWakeLock();
   sessionTimer.start((now) => {
@@ -2103,7 +2192,7 @@ function startTimerInterval() {
           // Fuera de descenso: usar velocidad real y resetear suavizado
           state._descentSpeedSmoothed = null;
           if (recentRealMovement) {
-            state.currentSpeed = realSpeed;
+            state.currentSpeed = applyVirtualSpeedFactor(realSpeed);
           }
         }
         state._speedSimulated = simulated;
@@ -2146,8 +2235,8 @@ function startTimerInterval() {
         }
       }
 
-      // 2. Rampa de pendiente y Simulador (respetando calentamiento plano)
-      if (state.routeWarmupActive) {
+      // 2. Rampa de pendiente y Simulador (respetando calentamiento/enfriamiento planos)
+      if (state.routeWarmupActive || state.routeCooldownActive) {
         state.targetSlope = 0.0;
         state.currentSlope = 0.0;
         applyTrainerSlope(0.0);
@@ -2174,6 +2263,22 @@ function startTimerInterval() {
         }
         if (state.routeWarmupRemainingSeconds <= 0) {
           finishWarmup();
+        }
+      }
+
+      // Enfriamiento plano: actualizar temporizador restante
+      if (state.routeCooldownActive) {
+        if (state.routeCooldownRemainingSeconds > 0) {
+          state.routeCooldownRemainingSeconds -= 1;
+          const cm = Math.floor(state.routeCooldownRemainingSeconds / 60);
+          const cs = state.routeCooldownRemainingSeconds % 60;
+          setElText(
+            "cooldown-timer-text",
+            `${String(cm).padStart(2, "0")}:${String(cs).padStart(2, "0")} restantes`
+          );
+        }
+        if (state.routeCooldownRemainingSeconds <= 0) {
+          finishCooldown();
         }
       }
 
@@ -2213,13 +2318,15 @@ function startTimerInterval() {
           ? 0
           : Math.max(0, state.totalDistance - (state.routeWarmupDistanceKm || 0));
 
+        maybeStartCooldown(routeDist);
+
         if (window.ChartsManager) {
           window.window.ChartsManager.setElevationCursor(routeDist, state.routeTotalDistance);
         }
         setElText("submetrics-distance", `${state.totalDistance.toFixed(2)} km`);
         updateRouteProgressHud(state);
         updateRouteSimulation(routeDist);
-        if (!state.routeWarmupActive) {
+        if (!state.routeWarmupActive && !state.routeCooldownActive) {
           routeSimulation.setTargetSlope(routeDist);
         } else {
           state.targetSlope = 0.0;
@@ -2281,11 +2388,14 @@ function resumeTimer() {
   setElDisplay("workout-autopause-label", "none");
 }
 
-async function stopSessionFlow() {
+async function stopSessionFlow(options = {}) {
   recordHunter.stopSession();
   cancelCountdown();
   setElDisplay("workout-warmup-banner", "none");
+  setElDisplay("workout-cooldown-banner", "none");
   state.routeWarmupActive = false;
+  state.routeCooldownActive = false;
+  state.routeCooldownRemainingSeconds = 0;
   if (!state.isSessionActive) {
     disconnectRemoteRoom();
     setElDisplay("manual-mode-panel", "none");
@@ -2296,10 +2406,12 @@ async function stopSessionFlow() {
     return;
   }
 
-  const confirmStop = await showConfirm(
-    "¿Quieres finalizar y guardar el entrenamiento actual?",
-  );
-  if (!confirmStop) return;
+  if (!options.skipConfirm) {
+    const confirmStop = await showConfirm(
+      "¿Quieres finalizar y guardar el entrenamiento actual?",
+    );
+    if (!confirmStop) return;
+  }
 
   BleManager.stopAutoReconnect();
   void releaseWorkoutWakeLock();
@@ -2855,8 +2967,19 @@ window.toggleVirtualGearMinimize = toggleVirtualGearMinimize;
 window.changeVirtualGear = changeVirtualGear;
 window.updateVirtualGearDisplay = updateVirtualGearDisplay;
 window.togglePause = togglePause;
+let lastGearDisabledToastAt = 0;
 function changeVirtualGear(delta) {
-  if (!state.virtualGearsEnabled) return;
+  if (!state.virtualGearsEnabled) {
+    const now = Date.now();
+    if (now - lastGearDisabledToastAt > 3000) {
+      lastGearDisabledToastAt = now;
+      showToast(
+        "Las marchas virtuales están desactivadas. Actívalas en Ajustes.",
+        "warning"
+      );
+    }
+    return;
+  }
   const nextGear = clampVirtualGear(state.virtualGear + delta);
   if (nextGear === state.virtualGear) return;
 
@@ -2867,7 +2990,7 @@ function changeVirtualGear(delta) {
   updateVirtualGearDisplay();
 
   if (state.currentMode === "ROUTE" && state.isSessionActive) {
-    if (!state.routeWarmupActive) {
+    if (!state.routeWarmupActive && !state.routeCooldownActive) {
       const routeDist = Math.max(0, state.totalDistance - (state.routeWarmupDistanceKm || 0));
       routeSimulation.setTargetSlope(routeDist);
     }
@@ -2889,6 +3012,57 @@ function finishWarmup() {
   showToast("🚀 ¡Calentamiento finalizado! Iniciando el tramo...", "success");
 }
 window.finishWarmup = finishWarmup;
+
+/** Activa el enfriamiento llano (0%) al cruzar la meta de la ruta. */
+function maybeStartCooldown(routeDistKm) {
+  if (
+    !state.routeCooldownEnabled ||
+    state.routeCooldownStarted ||
+    state.routeWarmupActive
+  ) {
+    return;
+  }
+  const totalKm =
+    state.routeDistances.length > 0
+      ? state.routeDistances[state.routeDistances.length - 1]
+      : 0;
+  if (totalKm <= 0 || routeDistKm < totalKm - 0.05) return;
+
+  state.routeCooldownStarted = true;
+  state.routeCooldownActive = true;
+  state.routeCooldownRemainingSeconds =
+    state.routeCooldownDurationSeconds || 300;
+  state.targetSlope = 0;
+  state.currentSlope = 0;
+  state.lastSlopeRampTime = Date.now();
+  applyTrainerSlope(0);
+  setElDisplay("workout-cooldown-banner", "flex");
+  setElText(
+    "cooldown-timer-text",
+    `${String(Math.floor(state.routeCooldownRemainingSeconds / 60)).padStart(2, "0")}:${String(state.routeCooldownRemainingSeconds % 60).padStart(2, "0")} restantes`
+  );
+  syncSlopeDisplayLabels();
+  showToast(
+    "🧘 ¡Ruta completada! Enfriamiento llano de 5 min (0% pendiente).",
+    "info"
+  );
+}
+
+/** Termina el enfriamiento (por tiempo o por el boton de omitir) y guarda la sesion. */
+function finishCooldown() {
+  if (!state.routeCooldownActive) return;
+  state.routeCooldownActive = false;
+  state.routeCooldownRemainingSeconds = 0;
+  setElDisplay("workout-cooldown-banner", "none");
+  state.targetSlope = 0;
+  state.currentSlope = 0;
+  state.lastSlopeRampTime = Date.now();
+  applyTrainerSlope(0);
+  syncSlopeDisplayLabels();
+  showToast("✅ Enfriamiento completado. Guardando la sesión...", "success");
+  void stopSessionFlow({ skipConfirm: true });
+}
+window.finishCooldown = finishCooldown;
 window.stopSessionFlow = stopSessionFlow;
 
 function applyTrainerSlope(slope) {
@@ -2918,13 +3092,16 @@ function syncSlopeDisplayLabels() {
   const routeDist = state.routeWarmupActive
     ? 0
     : Math.max(0, state.totalDistance - (state.routeWarmupDistanceKm || 0));
-  const routeSlope = state.routeWarmupActive
-    ? 0
-    : routeSimulation.getRouteSlopeAtDistance(routeDist);
+  const routeSlope =
+    state.routeWarmupActive || state.routeCooldownActive
+      ? 0
+      : routeSimulation.getRouteSlopeAtDistance(routeDist);
   if (routeSlopeValue) {
     routeSlopeValue.textContent = state.routeWarmupActive
       ? "0.0% (Calent.)"
-      : `${routeSlope >= 0 ? "+" : ""}${routeSlope.toFixed(1)}%`;
+      : state.routeCooldownActive
+        ? "0.0% (Enfr.)"
+        : `${routeSlope >= 0 ? "+" : ""}${routeSlope.toFixed(1)}%`;
   }
 
   const slopeColor = (slope) => {

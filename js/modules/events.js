@@ -12,7 +12,7 @@ import {
   closeRouteModal,
   applyRouteSegmentSelection,
 } from "../ui/modals.js";
-import { state, saveStateToLocalStorage } from "./state.js";
+import { state, saveStateToLocalStorage, rememberVirtualGearSetup } from "./state.js";
 import {
   exportAllData,
   exportAllDataCsv,
@@ -22,6 +22,7 @@ import {
 } from "../db.js";
 import { DEFAULT_VIRTUAL_GEAR, clampVirtualGear } from "./virtualGears.js";
 import { isEncryptedBackup, decryptBackupJson, DEFAULT_BACKUP_PASSWORD } from "../utils/backupCrypto.js";
+import { showToast } from "./toast.js";
 
 function formatBackupStatus(status) {
   const container = document.getElementById("backup-last-status");
@@ -354,6 +355,7 @@ export function bindEvents(handlers) {
         const cog = Number(cogRaw);
         state.virtualGearChainring = chainringRaw !== "" && Number.isFinite(chainring) && chainring >= 20 && chainring <= 60 ? Math.round(chainring) : null;
         state.virtualGearCog = cogRaw !== "" && Number.isFinite(cog) && cog >= 10 && cog <= 24 ? Math.round(cog) : null;
+        rememberVirtualGearSetup();
         const virtualSlopeMin = Number(document.getElementById("setting-virtual-slope-min").value);
         const virtualSlopeMax = Number(document.getElementById("setting-virtual-slope-max").value);
         if (
@@ -491,6 +493,9 @@ export function bindEvents(handlers) {
       if (id === "btn-workout-stop") stopSessionFlow();
       if (id === "btn-skip-warmup" && typeof window.finishWarmup === "function") {
         window.finishWarmup();
+      }
+      if (id === "btn-skip-cooldown" && typeof window.finishCooldown === "function") {
+        window.finishCooldown();
       }
       if (id === "btn-session-safety-confirm") confirmSessionSafety();
       if (id === "btn-session-safety-cancel") hideModal("session-safety");
@@ -719,6 +724,30 @@ export function bindEvents(handlers) {
   const savedRouteLoadButton = document.getElementById("btn-load-saved-route");
   savedRouteLoadButton?.addEventListener("click", () => {
     void loadSavedRouteInSessionModal(savedRouteLoadButton);
+  });
+
+  // Al activar las marchas virtuales, recordar que plato y piñón son necesarios.
+  const virtualGearsToggle = document.getElementById("setting-virtual-gears-enabled");
+  virtualGearsToggle?.addEventListener("change", () => {
+    if (!virtualGearsToggle.checked) return;
+    const chainringInput = document.getElementById("setting-virtual-chainring");
+    const cogInput = document.getElementById("setting-virtual-cog");
+    const missingChainring = !Number(chainringInput?.value);
+    const missingCog = !Number(cogInput?.value);
+    if (!missingChainring && !missingCog) return;
+    showToast(
+      "Para usar las marchas virtuales, introduce el plato y el piñón en Ajustes.",
+      "warning",
+    );
+    (missingChainring ? chainringInput : cogInput)?.focus();
+  });
+
+  // Al elegir una ruta guardada del desplegable se carga directamente,
+  // sin necesidad de pulsar "Cargar ruta guardada".
+  const savedRouteSelect = document.getElementById("session-saved-route-select");
+  savedRouteSelect?.addEventListener("change", () => {
+    if (!savedRouteSelect.value) return;
+    void loadSavedRouteInSessionModal(savedRouteSelect);
   });
 
   document.getElementById("btn-modal-cancel")?.addEventListener("click", () => {

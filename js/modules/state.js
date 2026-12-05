@@ -63,6 +63,11 @@ export const state = {
   routeWarmupActive: false,
   routeWarmupRemainingSeconds: 0,
   routeWarmupDistanceKm: 0,
+  routeCooldownEnabled: false,
+  routeCooldownDurationSeconds: 300,
+  routeCooldownActive: false,
+  routeCooldownRemainingSeconds: 0,
+  routeCooldownStarted: false,
   routeName: "",
   ghostPoints: [],
   map: null,
@@ -96,6 +101,8 @@ export const state = {
   initialVirtualGear: DEFAULT_VIRTUAL_GEAR,
   virtualGearChainring: null,
   virtualGearCog: null,
+  virtualGearSetupByUser: {},
+  routeOptionsByUser: {},
   virtualGearControl: { x: null, y: null, minimized: false },
   virtualSlopeMin: -15,
   virtualSlopeMax: 20,
@@ -144,6 +151,8 @@ export function saveStateToLocalStorage() {
     initialVirtualGear: state.initialVirtualGear,
     virtualGearChainring: state.virtualGearChainring,
     virtualGearCog: state.virtualGearCog,
+    virtualGearSetupByUser: state.virtualGearSetupByUser,
+    routeOptionsByUser: state.routeOptionsByUser,
     virtualGearControl: state.virtualGearControl,
     virtualSlopeMin: state.virtualSlopeMin,
     virtualSlopeMax: state.virtualSlopeMax,
@@ -153,6 +162,8 @@ export function saveStateToLocalStorage() {
     zwiftClickMapping: state.zwiftClickMapping,
     zwiftClickMappingByUser: state.zwiftClickMappingByUser,
     favoriteRoutes: state.favoriteRoutes,
+    routeWarmupEnabled: state.routeWarmupEnabled,
+    routeCooldownEnabled: state.routeCooldownEnabled,
   };
   localStorage.setItem("rodilloint_state", JSON.stringify(persistableState));
   try { window.dispatchEvent(new CustomEvent("rodilloint:data-changed")); } catch (e) {}
@@ -239,6 +250,14 @@ export function loadStateFromLocalStorage() {
     const cog = Number(parsed.virtualGearCog);
     state.virtualGearChainring = Number.isFinite(chainring) && chainring >= 20 && chainring <= 60 ? Math.round(chainring) : null;
     state.virtualGearCog = Number.isFinite(cog) && cog >= 10 && cog <= 24 ? Math.round(cog) : null;
+    state.virtualGearSetupByUser =
+      parsed.virtualGearSetupByUser && typeof parsed.virtualGearSetupByUser === "object"
+        ? parsed.virtualGearSetupByUser
+        : {};
+    state.routeOptionsByUser =
+      parsed.routeOptionsByUser && typeof parsed.routeOptionsByUser === "object"
+        ? parsed.routeOptionsByUser
+        : {};
     const savedControl = parsed.virtualGearControl;
     if (savedControl && typeof savedControl === "object") {
       state.virtualGearControl = {
@@ -271,6 +290,8 @@ export function loadStateFromLocalStorage() {
     state.favoriteRoutes = Array.isArray(parsed.favoriteRoutes)
       ? parsed.favoriteRoutes.filter((route) => typeof route === "string")
       : [];
+    state.routeWarmupEnabled = parsed.routeWarmupEnabled === true;
+    state.routeCooldownEnabled = parsed.routeCooldownEnabled === true;
     if (state.virtualSlopeMin >= state.virtualSlopeMax) {
       state.virtualSlopeMin = -15;
       state.virtualSlopeMax = 20;
@@ -314,6 +335,48 @@ export function loadWorkoutLayoutForUser(user) {
     ? clampVirtualGear(state.virtualGearByUser[userKey])
     : DEFAULT_VIRTUAL_GEAR;
 
+  // Plato/piñón y opciones de ruta (calentamiento/enfriamiento) por perfil.
+  // La primera vez se heredan los valores globales antiguos para no perderlos.
+  let migratedPerUserSettings = false;
+  const gearSetupByUser = state.virtualGearSetupByUser || {};
+  if (
+    userKey &&
+    !gearSetupByUser[userKey] &&
+    Object.keys(gearSetupByUser).length === 0 &&
+    (state.virtualGearChainring || state.virtualGearCog)
+  ) {
+    gearSetupByUser[userKey] = {
+      chainring: state.virtualGearChainring,
+      cog: state.virtualGearCog,
+    };
+    migratedPerUserSettings = true;
+  }
+  const gearSetup = userKey ? gearSetupByUser[userKey] : null;
+  state.virtualGearChainring = Number.isFinite(Number(gearSetup?.chainring))
+    ? Math.round(Number(gearSetup.chainring))
+    : null;
+  state.virtualGearCog = Number.isFinite(Number(gearSetup?.cog))
+    ? Math.round(Number(gearSetup.cog))
+    : null;
+
+  const routeOptionsByUser = state.routeOptionsByUser || {};
+  if (
+    userKey &&
+    !routeOptionsByUser[userKey] &&
+    Object.keys(routeOptionsByUser).length === 0 &&
+    (state.routeWarmupEnabled || state.routeCooldownEnabled)
+  ) {
+    routeOptionsByUser[userKey] = {
+      warmup: state.routeWarmupEnabled === true,
+      cooldown: state.routeCooldownEnabled === true,
+    };
+    migratedPerUserSettings = true;
+  }
+  const routeOptions = userKey ? routeOptionsByUser[userKey] : null;
+  state.routeWarmupEnabled = routeOptions?.warmup === true;
+  state.routeCooldownEnabled = routeOptions?.cooldown === true;
+  if (migratedPerUserSettings) saveStateToLocalStorage();
+
   // Mapeo de los Zwift Click por perfil. Si es el primer usuario y existe un
   // mapeo antiguo (plano, sin LEFT/RIGHT), se hereda para no perder la config.
   const mappingByUser = state.zwiftClickMappingByUser || {};
@@ -333,4 +396,24 @@ export function loadWorkoutLayoutForUser(user) {
   } else {
     state.zwiftClickMapping = null;
   }
+}
+
+/** Guarda el plato/piñón actuales en el perfil activo (sin persistir aún). */
+export function rememberVirtualGearSetup() {
+  const userKey = state.currentUser?.uuid || state.currentUser?.id;
+  if (!userKey) return;
+  state.virtualGearSetupByUser[userKey] = {
+    chainring: state.virtualGearChainring,
+    cog: state.virtualGearCog,
+  };
+}
+
+/** Guarda calentamiento/enfriamiento de ruta en el perfil activo (sin persistir aún). */
+export function rememberRouteOptions() {
+  const userKey = state.currentUser?.uuid || state.currentUser?.id;
+  if (!userKey) return;
+  state.routeOptionsByUser[userKey] = {
+    warmup: state.routeWarmupEnabled === true,
+    cooldown: state.routeCooldownEnabled === true,
+  };
 }

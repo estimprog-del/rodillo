@@ -326,12 +326,18 @@ export function configureWorkoutHudForMode() {
     setElDisplay("metrics-route-real-point", "none");
     setElDisplay("hud-progress-real-km-row", "none");
     setElDisplay("workout-warmup-banner", "none");
+    setElDisplay("workout-cooldown-banner", "none");
   } else {
     updateRouteProgressHud();
     if (state.routeWarmupActive) {
       setElDisplay("workout-warmup-banner", "flex");
     } else {
       setElDisplay("workout-warmup-banner", "none");
+    }
+    if (state.routeCooldownActive) {
+      setElDisplay("workout-cooldown-banner", "flex");
+    } else {
+      setElDisplay("workout-cooldown-banner", "none");
     }
   }
 }

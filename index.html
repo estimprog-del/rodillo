@@ -859,7 +859,8 @@
                             Hay <strong>22 marchas</strong>: la 1 es la más
                             suave, la 22 la más dura y la <strong>11 es
                             neutra</strong>. La marcha inicial se configura en
-                            Ajustes y la ficha de marchas se puede ocultar.
+                            Ajustes y las marchas virtuales se pueden activar o
+                            desactivar.
                         </p>
                         <ul>
                             <li>
@@ -1829,6 +1830,18 @@
                             </button>
                         </div>
                     </div>
+                    <div id="workout-cooldown-banner" class="hud-warmup-banner hud-cooldown-banner" style="display: none;">
+                        <div class="warmup-banner-content">
+                            <span class="warmup-icon">🧘</span>
+                            <div class="warmup-info">
+                                <span class="warmup-title">ENFRIAMIENTO LLANO (0%)</span>
+                                <span class="warmup-timer" id="cooldown-timer-text">05:00 restantes</span>
+                            </div>
+                            <button type="button" id="btn-skip-cooldown" class="btn-skip-warmup" title="Terminar enfriamiento ahora">
+                                Omitir enfriamiento ⏭
+                            </button>
+                        </div>
+                    </div>
                     <div
                         id="workout-fullscreen-notice"
                         class="workout-fullscreen-notice"
@@ -2441,6 +2454,15 @@
                                 </div>
                             </label>
                         </div>
+                        <div class="route-cooldown-option" style="margin-top: 8px; padding: 10px 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;">
+                            <label for="route-cooldown-toggle" style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; color: var(--text-primary); margin: 0;">
+                                <input type="checkbox" id="route-cooldown-toggle" style="width: 17px; height: 17px; accent-color: #10b981; cursor: pointer;" />
+                                <div>
+                                    <div style="font-weight: 600;">🧘 Añadir 5 min de enfriamiento llano (0%)</div>
+                                    <div style="color: var(--text-secondary); font-size: 11px;">Al terminar la ruta, rueda suave a 0% de pendiente durante 5 minutos</div>
+                                </div>
+                            </label>
+                        </div>
                     </div>
 
                     <div class="route-modal-section">
@@ -2469,6 +2491,7 @@
                         <button
                             class="btn-modal-confirm"
                             id="btn-modal-confirm"
+                            disabled
                         >
                             ¡Empezar Sesión!
                         </button>
@@ -3038,6 +3061,13 @@
                             <div style="color: var(--text-secondary); font-size: 11px;">Rueda suave antes de aplicar la pendiente del punto donde lo dejaste</div>
                         </div>
                     </label>
+                    <label for="resume-route-cooldown" style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; color: var(--text-primary); margin: 0; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+                        <input type="checkbox" id="resume-route-cooldown" style="width: 17px; height: 17px; accent-color: #10b981; cursor: pointer;" />
+                        <div>
+                            <div style="font-weight: 600;">🧘 Añadir 5 min de enfriamiento llano (0%)</div>
+                            <div style="color: var(--text-secondary); font-size: 11px;">Al terminar la ruta, rueda suave a 0% de pendiente durante 5 minutos</div>
+                        </div>
+                    </label>
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 10px;">
                     <button class="btn btn-primary" id="btn-resume-route-continue" style="width: 100%; justify-content: center; font-weight: 600; padding: 12px;">
@@ -3472,7 +3502,7 @@
             </div>
             <div style="display: flex; align-items: center; gap: 10px;">
               <input type="checkbox" id="setting-virtual-gears-enabled" style="width: 18px; height: 18px;">
-              <label for="setting-virtual-gears-enabled" style="font-size: 0.9rem; opacity: 0.8;">Mostrar ficha de marchas</label>
+              <label for="setting-virtual-gears-enabled" style="font-size: 0.9rem; opacity: 0.8;">Activar marchas virtuales</label>
             </div>
             <div style="display: flex; flex-direction: column; gap: 8px;">
               <label for="setting-initial-virtual-gear" style="font-size: 0.9rem; opacity: 0.8;">Marcha inicial:</label>
@@ -3488,7 +3518,7 @@
                 <input type="number" id="setting-virtual-cog" min="10" max="24" step="1" placeholder="Ej. 14" style="padding: 8px; border-radius: 6px; background: #1f2937; border: 1px solid #374151; color: white;">
               </div>
             </div>
-            <small style="opacity:0.6;font-size:0.75rem;">Referencia real para Zwift Cog: usa el plato que llevas puesto y el piñón del Cog. La marcha central se toma como neutra.</small>
+            <small style="opacity:0.6;font-size:0.75rem;">Referencia real para Zwift Cog: usa el plato y el piñón que llevas montados. La marcha central (11) se toma como neutra. Procura que la cadena vaya lo más recta posible.</small>
             <div style="display: flex; gap: 10px;">
               <div style="display: flex; flex-direction: column; gap: 8px; flex: 1;">
                 <label for="setting-virtual-slope-min" style="font-size: 0.9rem; opacity: 0.8;">Pendiente mínima (%):</label>
@@ -3738,6 +3768,44 @@
           <footer class="privacy-actions">
             <button id="btn-session-safety-cancel" class="btn btn-dark" type="button">Cancelar</button>
             <button id="btn-session-safety-confirm" class="btn btn-primary" type="button" disabled>Continuar a la sesión</button>
+          </footer>
+        </section>
+      </div>
+
+      <div id="modal-virtual-gear-setup" class="modal-overlay privacy-overlay" style="display: none;">
+        <section class="modal-content glass-card session-safety-dialog" role="dialog" aria-modal="true" aria-labelledby="virtual-gear-setup-title" aria-describedby="virtual-gear-setup-description">
+          <header class="privacy-heading">
+            <div>
+              <p class="privacy-eyebrow">MARCHAS VIRTUALES</p>
+              <h2 id="virtual-gear-setup-title">Configura tu desarrollo</h2>
+            </div>
+          </header>
+          <div class="privacy-content" id="virtual-gear-setup-description">
+            <p>
+              Para que la velocidad y la resistencia de las marchas virtuales sean correctas, indica el plato y el piñón que llevas montados.
+            </p>
+            <ul>
+              <li>Procura que la cadena esté lo más recta posible: usa el plato y el piñón que menos la crucen.</li>
+              <li>La marcha 11 se toma como referencia neutra de tu desarrollo.</li>
+              <li>Verás los dientes grabados en el plato y en el piñón del Cog.</li>
+            </ul>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;">
+              <label for="vg-setup-chainring" style="display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem;">
+                Plato (dientes)
+                <input id="vg-setup-chainring" type="number" min="20" max="60" step="1" placeholder="Ej. 34" style="padding: 8px; border-radius: 6px; background: #1f2937; border: 1px solid #374151; color: white;">
+              </label>
+              <label for="vg-setup-cog" style="display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem;">
+                Piñón Cog (dientes)
+                <input id="vg-setup-cog" type="number" min="10" max="24" step="1" placeholder="Ej. 18" style="padding: 8px; border-radius: 6px; background: #1f2937; border: 1px solid #374151; color: white;">
+              </label>
+            </div>
+            <p id="vg-setup-error" style="display: none; color: var(--accent-orange); font-size: 0.85rem; margin-top: 10px;">
+              Introduce un plato entre 20 y 60 dientes y un piñón entre 10 y 24.
+            </p>
+          </div>
+          <footer class="privacy-actions">
+            <button id="btn-vg-setup-cancel" class="btn btn-dark" type="button">Cancelar</button>
+            <button id="btn-vg-setup-confirm" class="btn btn-primary" type="button" disabled>Continuar a la sesión</button>
           </footer>
         </section>
       </div>

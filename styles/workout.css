@@ -2789,6 +2789,28 @@ body[data-screen="help"] #audio-player-widget {
     padding: 6px 14px;
 }
 
+/* Cooldown Banner: mismo layout que el calentamiento, acento verde */
+.hud-cooldown-banner {
+    border-color: rgba(16, 185, 129, 0.55);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 16px rgba(16, 185, 129, 0.3);
+    animation-name: cooldown-glow;
+}
+
+.hud-cooldown-banner .warmup-title {
+    color: #10b981;
+}
+
+@keyframes cooldown-glow {
+    0%, 100% {
+        border-color: rgba(16, 185, 129, 0.5);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 12px rgba(16, 185, 129, 0.2);
+    }
+    50% {
+        border-color: rgba(56, 189, 248, 0.8);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 20px rgba(56, 189, 248, 0.3);
+    }
+}
+
 @keyframes warmup-glow {
     0%, 100% {
         border-color: rgba(56, 189, 248, 0.45);

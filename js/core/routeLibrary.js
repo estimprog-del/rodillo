@@ -501,6 +501,9 @@ export async function loadSavedRouteInSessionModal(button) {
     if (typeof window.updateRouteSegmentControls === 'function') {
       window.updateRouteSegmentControls();
     }
+    if (typeof window.updateRouteModalConfirmState === 'function') {
+      window.updateRouteModalConfirmState();
+    }
   } catch (err) {
     console.error('Error cargando ruta desde el modal:', err);
     setStatus('Error al cargar la ruta.');

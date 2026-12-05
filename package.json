@@ -8,6 +8,7 @@
     "dev": "vite",
     "prebuild": "node scripts/generate-route-catalog.js",
     "build": "vite build",
+    "test": "node --test",
     "preview": "vite preview",
     "predeploy": "node scripts/generate-route-catalog.js",
     "deploy": "gh-pages -d dist"
