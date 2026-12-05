@@ -90,6 +90,8 @@ export const ZWIFT_CLICK_ACTIONS = Object.freeze([
 
   { id: "gear_up", label: "Subir marcha", group: "Marchas" },
   { id: "gear_down", label: "Bajar marcha", group: "Marchas" },
+  { id: "gear_up_continuous", label: "Subir marcha continuo", group: "Marchas" },
+  { id: "gear_down_continuous", label: "Bajar marcha continuo", group: "Marchas" },
 
   { id: "pause", label: "Pausa / Reanudar", group: "Sesión" },
   { id: "stop", label: "Finalizar sesión", group: "Sesión" },
@@ -134,11 +136,11 @@ function createDefaultSide(side) {
       DOWN: { short: "fpv_zoom_out", long: "none" },
       LEFT: { short: "nav_left", long: "none" },
       RIGHT: { short: "nav_right", long: "none" },
-      MINUS: { short: "gear_down", long: "none" },
+      MINUS: { short: "gear_down", long: "gear_down_continuous" },
     };
   }
   return {
-    PLUS: { short: "gear_up", long: "none" },
+    PLUS: { short: "gear_up", long: "gear_up_continuous" },
     A: { short: "pause", long: "none" },
     B: { short: "stop", long: "none" },
     Y: { short: "toggle_elevation", long: "none" },
@@ -423,6 +425,8 @@ const ACTION_HANDLERS = {
   // El indicador de marcha ya da feedback visual: sin toast para no saturar.
   gear_up: () => callWindow("changeVirtualGear", 1),
   gear_down: () => callWindow("changeVirtualGear", -1),
+  gear_up_continuous: () => callWindow("changeVirtualGear", 1),
+  gear_down_continuous: () => callWindow("changeVirtualGear", -1),
 
   pause: () => {
     callWindow("togglePause");
@@ -506,6 +510,8 @@ const HOLD_MAX_DURATION_MS = 20000;
 const REPEATABLE_ACTIONS = new Set([
   "gear_up",
   "gear_down",
+  "gear_up_continuous",
+  "gear_down_continuous",
   "bias_up",
   "bias_down",
   "fpv_zoom_in",
