@@ -525,7 +525,7 @@ const REPEATABLE_ACTIONS = new Set([
 const activeHolds = new Map(); // "LEFT:PLUS" -> { delayTimer, repeatTimer, startedAt }
 
 // Pulsación larga: acción alternativa al mantener un botón (umbral 600 ms).
-const LONG_PRESS_THRESHOLD_MS = 600;
+const LONG_PRESS_THRESHOLD_MS = 500;
 const activeLongPressTimers = new Map(); // "LEFT:PLUS" -> timeout id
 
 function clearLongPressTimer(side, button) {
