@@ -130,24 +130,24 @@ const LEGACY_ACTION_ALIASES = Object.freeze({
 function createDefaultSide(side) {
   if (side === "LEFT") {
     return {
-      UP: "fpv_zoom_in",
-      DOWN: "fpv_zoom_out",
-      LEFT: "nav_left",
-      RIGHT: "nav_right",
-      MINUS: "gear_down",
+      UP: { short: "fpv_zoom_in", long: "none" },
+      DOWN: { short: "fpv_zoom_out", long: "none" },
+      LEFT: { short: "nav_left", long: "none" },
+      RIGHT: { short: "nav_right", long: "none" },
+      MINUS: { short: "gear_down", long: "none" },
     };
   }
   return {
-    PLUS: "gear_up",
-    A: "pause",
-    B: "stop",
-    Y: "toggle_elevation",
-    Z: "cycle_layout",
+    PLUS: { short: "gear_up", long: "none" },
+    A: { short: "pause", long: "none" },
+    B: { short: "stop", long: "none" },
+    Y: { short: "toggle_elevation", long: "none" },
+    Z: { short: "cycle_layout", long: "none" },
   };
 }
 
 export const ZWIFT_CLICK_DEFAULT_MAPPING = Object.freeze({
-  version: 2,
+  version: 3,
   LEFT: Object.freeze(createDefaultSide("LEFT")),
   RIGHT: Object.freeze(createDefaultSide("RIGHT")),
 });
@@ -164,14 +164,31 @@ function normalizeSideMap(rawSide, side) {
   const fallbackSide = ZWIFT_CLICK_DEFAULT_MAPPING[side];
   const result = {};
   for (const button of ZWIFT_CLICK_BUTTONS_BY_SIDE[side]) {
-    const rawAction = rawSide && rawSide[button];
-    const action = LEGACY_ACTION_ALIASES[rawAction] || rawAction;
-    result[button] = ACTION_IDS.has(action) ? action : fallbackSide[button];
+    const rawEntry = rawSide && rawSide[button];
+    let shortAction, longAction;
+
+    if (typeof rawEntry === "string") {
+      // Formato antiguo (v2): el botón guarda directamente el ID de acción.
+      const action = LEGACY_ACTION_ALIASES[rawEntry] || rawEntry;
+      shortAction = ACTION_IDS.has(action) ? action : fallbackSide[button].short;
+      longAction = "none";
+    } else if (rawEntry && typeof rawEntry === "object") {
+      // Formato actual (v3): { short, long }.
+      shortAction =
+        normalizeAction(rawEntry.short) ?? fallbackSide[button].short;
+      longAction = normalizeAction(rawEntry.long) ?? "none";
+    } else {
+      shortAction = fallbackSide[button].short;
+      longAction = fallbackSide[button].long;
+    }
+
+    result[button] = { short: shortAction, long: longAction };
   }
   return result;
 }
 
 function normalizeAction(rawAction) {
+  if (!rawAction) return null;
   const action = LEGACY_ACTION_ALIASES[rawAction] || rawAction;
   return ACTION_IDS.has(action) ? action : null;
 }
@@ -195,8 +212,8 @@ export function normalizeZwiftClickMapping(raw) {
   const mapping = cloneDefaultMapping();
   const minus = normalizeAction(raw.MINUS);
   const plus = normalizeAction(raw.PLUS);
-  if (minus) mapping.LEFT.MINUS = minus;
-  if (plus) mapping.RIGHT.PLUS = plus;
+  if (minus) mapping.LEFT.MINUS = { short: minus, long: "none" };
+  if (plus) mapping.RIGHT.PLUS = { short: plus, long: "none" };
   return mapping;
 }
 
@@ -501,6 +518,38 @@ const REPEATABLE_ACTIONS = new Set([
 
 const activeHolds = new Map(); // "LEFT:PLUS" -> { delayTimer, repeatTimer, startedAt }
 
+// Pulsación larga: acción alternativa al mantener un botón (umbral 600 ms).
+const LONG_PRESS_THRESHOLD_MS = 600;
+const activeLongPressTimers = new Map(); // "LEFT:PLUS" -> timeout id
+
+function clearLongPressTimer(side, button) {
+  const key = `${side}:${button}`;
+  const timer = activeLongPressTimers.get(key);
+  if (timer) clearTimeout(timer);
+  activeLongPressTimers.delete(key);
+}
+
+function stopAllLongPressTimers() {
+  for (const key of [...activeLongPressTimers.keys()]) {
+    const [side, button] = key.split(":");
+    clearLongPressTimer(side, button);
+  }
+}
+
+function startLongPressTimer(side, button, longAction, shortAction) {
+  clearLongPressTimer(side, button);
+  if (!longAction || longAction === "none" || longAction === shortAction) return;
+  const key = `${side}:${button}`;
+  const timer = setTimeout(() => {
+    activeLongPressTimers.delete(key);
+    executeAction(longAction, { side, button, silent: true });
+    if (REPEATABLE_ACTIONS.has(longAction)) {
+      startHoldRepeat(side, button, longAction);
+    }
+  }, LONG_PRESS_THRESHOLD_MS);
+  activeLongPressTimers.set(key, timer);
+}
+
 function clearHold(key) {
   const hold = activeHolds.get(key);
   if (!hold) return;
@@ -511,6 +560,7 @@ function clearHold(key) {
 
 function stopAllHolds() {
   for (const key of [...activeHolds.keys()]) clearHold(key);
+  stopAllLongPressTimers();
 }
 
 function startHoldRepeat(side, button, actionId) {
@@ -544,6 +594,7 @@ function startHoldRepeat(side, button, actionId) {
 function handleButtonRelease(connectionSide, button) {
   const physicalSide = BUTTON_SIDE[button] || connectionSide;
   clearHold(`${physicalSide}:${button}`);
+  clearLongPressTimer(physicalSide, button);
 }
 
 function handleButtonPress(side, button) {
@@ -556,12 +607,17 @@ function handleButtonPress(side, button) {
   emitPress(physicalSide, button);
   if (captureMode) return;
   const mapping = getZwiftClickMapping();
-  const actionId = (mapping[physicalSide] && mapping[physicalSide][button]) || "none";
-  executeAction(actionId, { side: physicalSide, button });
-  // Pulsación corta: una sola acción. Mantener: repetición de acciones continuas.
-  if (REPEATABLE_ACTIONS.has(actionId)) {
-    startHoldRepeat(physicalSide, button, actionId);
+  const buttonMap = mapping[physicalSide]?.[button];
+  const shortAction = buttonMap?.short || "none";
+  const longAction = buttonMap?.long || "none";
+  executeAction(shortAction, { side: physicalSide, button });
+  // Pulsación corta: una sola acción. Mantener: repetición de acciones continuas
+  // (marcha automática, bias, zoom, navegación, volumen…).
+  if (REPEATABLE_ACTIONS.has(shortAction)) {
+    startHoldRepeat(physicalSide, button, shortAction);
   }
+  // Detectar pulsación larga para ejecutar una acción alternativa configurada.
+  startLongPressTimer(physicalSide, button, longAction, shortAction);
 }
 
 async function connect(side) {

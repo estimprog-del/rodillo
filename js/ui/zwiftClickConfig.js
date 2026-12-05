@@ -49,15 +49,22 @@ function renderMapping() {
     const container = document.getElementById(`zwift-click-rows-${side}`);
     if (!container) continue;
     container.innerHTML = ZWIFT_CLICK_BUTTONS_BY_SIDE[side].map((button) => {
-      const current = mapping[side][button];
+      const current = mapping[side][button] || { short: "none", long: "none" };
       return `
         <div class="zwift-click-row" data-side="${side}" data-button="${button}">
           <span class="zwift-click-key">${ZWIFT_CLICK_BUTTON_LABELS[button]}</span>
           <select
             data-side="${side}"
             data-button="${button}"
-            aria-label="Acción del botón ${ZWIFT_CLICK_BUTTON_LABELS[button]} del mando ${SIDE_NAMES[side]}"
-          >${renderOptions(current)}</select>
+            data-press="short"
+            aria-label="Pulsación corta del botón ${ZWIFT_CLICK_BUTTON_LABELS[button]} (${SIDE_NAMES[side]})"
+          >${renderOptions(current.short)}</select>
+          <select
+            data-side="${side}"
+            data-button="${button}"
+            data-press="long"
+            aria-label="Pulsación larga (mantener) del botón ${ZWIFT_CLICK_BUTTON_LABELS[button]} (${SIDE_NAMES[side]})"
+          >${renderOptions(current.long)}</select>
         </div>
       `;
     }).join("");
@@ -126,10 +133,14 @@ export function initZwiftClickConfig() {
   }
 
   modal?.addEventListener("change", (event) => {
-    const select = event.target.closest("select[data-side][data-button]");
+    const select = event.target.closest("select[data-side][data-button][data-press]");
     if (!select) return;
+    const { side, button, press } = select.dataset;
     const mapping = getZwiftClickMapping();
-    mapping[select.dataset.side][select.dataset.button] = select.value;
+    if (!mapping[side]) mapping[side] = {};
+    if (!mapping[side][button]) mapping[side][button] = { short: "none", long: "none" };
+    if (press === "short") mapping[side][button].short = select.value;
+    else if (press === "long") mapping[side][button].long = select.value;
     saveZwiftClickMapping(mapping);
     showToast("Mapeo guardado", "info", 800);
   });

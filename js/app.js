@@ -176,10 +176,13 @@ function handleSwUpdateAvailable() {
 }
 
 function checkPendingSwUpdate() {
+  // Evitar recarga automática al entrar por primera vez o al volver a la pestaña.
+  // Si hay una actualización del SW pendiente, solo se marca para aplicarla de
+  // forma voluntaria (p. ej. mediante un toast/botón) en lugar de recargar sola.
   if (swUpdatePending && isSafeToUpdateApp()) {
     swUpdatePending = false;
     swRefreshing = true;
-    window.location.reload();
+    // window.location.reload();  // recarga automática desactivada
   }
 }
 window.checkPendingSwUpdate = checkPendingSwUpdate;
@@ -210,12 +213,9 @@ if ("serviceWorker" in navigator) {
 
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (swRefreshing) return;
-    if (isSafeToUpdateApp()) {
-      swRefreshing = true;
-      window.location.reload();
-    } else {
-      swUpdatePending = true;
-    }
+    // No recargar automáticamente cuando el SW toma el control (primera visita,
+    // actualización del PWA, etc.). Solo se marca la actualización pendiente.
+    swUpdatePending = true;
   });
 
   document.addEventListener("visibilitychange", () => {
