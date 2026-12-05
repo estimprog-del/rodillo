@@ -766,6 +766,16 @@ export async function syncGoogleOnUserScreen(expectedEmail = null) {
             }
             await DbManager.mergeBackupData(parsed);
             showToast("Datos sincronizados desde Google Drive.", "success");
+
+            // Auto-vincular Google al perfil si este no tiene email asociado
+            // (porque provenía de un backup local sin cuenta Google).
+            const usersAfterMerge = await DbManager.getAllUsers();
+            const mergedUser = usersAfterMerge.find((u) => u.id === state.currentUser?.id);
+            if (mergedUser && !mergedUser.googleEmail) {
+              const updated = { ...mergedUser, googleEmail: accountEmail, updatedAt: Date.now() };
+              await DbManager.updateUser(updated);
+              state.currentUser = updated;
+            }
           } else {
             showToast("No hay backup previo en Drive; se creará uno nuevo al guardar.", "info");
           }
