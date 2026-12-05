@@ -172,6 +172,23 @@ export function bindEvents(handlers) {
       return;
     }
 
+    // La guía de uso vive en una página estática aparte: se abre en pestaña nueva.
+    // Se hace de forma síncrona dentro del clic para que el navegador no bloquee
+    // la pestaña como si fuera un popup.
+    if (
+      id === "btn-open-help" ||
+      id === "btn-open-info-start" ||
+      id === "btn-settings-help"
+    ) {
+      if (id === "btn-settings-help") hideModal("settings");
+      const guideUrl = new URL(
+        `${import.meta.env.BASE_URL}informacion.html`,
+        window.location.origin,
+      ).href;
+      window.open(guideUrl, "_blank", "noopener");
+      return;
+    }
+
     const ble = window.BleManager;
     const canStartSession =
       ble?.simulator?.isActive ||
@@ -287,15 +304,6 @@ export function bindEvents(handlers) {
       if (id === "btn-close-settings") {
         hideModal('settings');
       }
-      if (id === "btn-open-help" || id === "btn-settings-help") {
-        if (id === "btn-settings-help") hideModal("settings");
-         state.helpReturnScreen = "dashboard";
-         navigateTo("help");
-       }
-       if (id === "btn-open-info-start") {
-         state.helpReturnScreen = "user-select";
-         navigateTo("help");
-       }
        if (id === "btn-save-settings") {
         const enablingAutoBackup =
           !state.autoBackupOnSessionEnd &&
