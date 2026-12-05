@@ -713,6 +713,11 @@ export async function autoPushIfConnected() {
 export async function syncGoogleOnUserScreen(expectedEmail = null) {
   console.log("[GoogleSync] syncGoogleOnUserScreen llamado, expectedEmail:", expectedEmail);
   showGoogleLoading("Conectando con Google…");
+  // Timeout de seguridad: si algo se queda colgado, forzar ocultado del loading tras 30s
+  const safetyTimeout = setTimeout(() => {
+    console.warn("[GoogleSync] Safety timeout: forzando ocultado del loading tras 30s");
+    hideGoogleLoading();
+  }, 30000);
   try {
     try {
       if (!isGoogleConfigured()) {

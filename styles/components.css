@@ -955,12 +955,13 @@
 #global-loading-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100000;
+  z-index: 999999;
   display: none;
   align-items: center;
   justify-content: center;
-  backdrop-filter: blur(4px);
-  background: rgba(15, 20, 35, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  background: rgba(15, 20, 35, 0.65);
 }
 #global-loading-overlay.visible {
   display: flex;
@@ -972,11 +973,11 @@
   gap: 14px;
   padding: 24px 32px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
   color: #fff;
-  min-width: 220px;
+  min-width: 240px;
   text-align: center;
 }
 .global-loading-spinner {
@@ -991,10 +992,11 @@
   to { transform: rotate(360deg); }
 }
 .global-loading-text {
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.2px;
-  color: #e2e8f0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
 /* Spinner dentro del botón Google */
