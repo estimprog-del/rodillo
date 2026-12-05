@@ -609,8 +609,26 @@ export function closeExplorer() {
   if (modal) { modal.style.display = "none"; modal.classList.remove("active"); }
 }
 
+async function playFirstAvailable() {
+  // 1) Si hay favoritas, la primera reproducible.
+  const favIdx = _radioFavs.findIndex((s) => s && isHttpsUrl(s.url_resolved || s.url));
+  if (favIdx >= 0) {
+    _radioStations = [..._radioFavs];
+    _radioIndex = favIdx;
+    return playRadio(_radioStations[favIdx]);
+  }
+  // 2) Si no hay favoritas, la primera emisora disponible.
+  if (_radioStations.length === 0) {
+    try { _radioStations = await searchTopRadios("ES", 50); } catch (e) { return false; }
+  }
+  if (_radioStations.length === 0) return false;
+  _radioIndex = 0;
+  return playRadio(_radioStations[0]);
+}
+
 export function togglePlay() {
   if (_state.playing) { pause(); return false; }
+  if (!_sourceUrl.current) return playFirstAvailable();
   return resume();
 }
 
