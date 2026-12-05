@@ -149,7 +149,6 @@ async function ensureMapLibre() {
 
 let swRegistrationRef = null;
 let swUpdatePending = false;
-let swRefreshing = false;
 
 function isSafeToUpdateApp() {
   try {
@@ -181,7 +180,6 @@ function checkPendingSwUpdate() {
   // forma voluntaria (p. ej. mediante un toast/botón) en lugar de recargar sola.
   if (swUpdatePending && isSafeToUpdateApp()) {
     swUpdatePending = false;
-    swRefreshing = true;
     // window.location.reload();  // recarga automática desactivada
   }
 }
@@ -212,7 +210,6 @@ if ("serviceWorker" in navigator) {
   }, { once: true });
 
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (swRefreshing) return;
     // No recargar automáticamente cuando el SW toma el control (primera visita,
     // actualización del PWA, etc.). Solo se marca la actualización pendiente.
     swUpdatePending = true;
