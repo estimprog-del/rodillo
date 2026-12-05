@@ -1580,6 +1580,30 @@ async function loadGhostRiderSession() {
           Number.isFinite(Number(point.timestamp)),
       );
 
+      // Filtrar puntos del ghost que estén muy lejos de los límites de la ruta
+      // actual (evita dibujar el fantasma a 15-20 km por coordenadas corruptas
+      // de una sesión antigua).
+      if (state.routePoints && state.routePoints.length > 0) {
+        const lats = state.routePoints.map((p) => Number(p.lat));
+        const lons = state.routePoints.map((p) => Number(p.lon));
+        const minLat = Math.min(...lats) - 0.05; // ~5 km de margen
+        const maxLat = Math.max(...lats) + 0.05;
+        const minLon = Math.min(...lons) - 0.05;
+        const maxLon = Math.max(...lons) + 0.05;
+        state.ghostPoints = state.ghostPoints.filter(
+          (point) => {
+            const la = Number(point.latitude);
+            const lo = Number(point.longitude);
+            return (
+              la >= minLat &&
+              la <= maxLat &&
+              lo >= minLon &&
+              lo <= maxLon
+            );
+          },
+        );
+      }
+
       if (state.ghostPoints.length > 0) {
         ghostBanner?.classList.add("visible");
         document.getElementById("ghost-time-gap").textContent = "-0:00";
@@ -3041,6 +3065,20 @@ function refreshUpcomingPreview(currentDistKm = null) {
   );
 }
 
+// Distancia aproximada (km) entre dos coordenadas (fórmula del haversine simplificada).
+function distanceBetweenCoordsKm(lat1, lon1, lat2, lon2) {
+  const toRad = (x) => (x * Math.PI) / 180;
+  const R = 6371; // radio de la Tierra en km
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
 // --- GHOST RIDER GAP AND METRICS UPDATE ---
 function updateGhostProgress() {
   if (
@@ -3067,6 +3105,32 @@ function updateGhostProgress() {
   }
 
   if (closest && closest.latitude !== null && closest.longitude !== null) {
+    // No pintar el fantasma si está demasiado lejos de la posición actual
+    // del usuario (coordenadas corruptas de una sesión antigua).
+    const currentPoint = state.routePoints?.[state.currentRouteIndex];
+    if (currentPoint) {
+      const distKm = distanceBetweenCoordsKm(
+        Number(currentPoint.lat),
+        Number(currentPoint.lon),
+        Number(closest.latitude),
+        Number(closest.longitude),
+      );
+      if (!Number.isFinite(distKm) || distKm > 2) {
+        // Ocultar capa del fantasma si estaba pintada
+        if (state.map && typeof state.map.getSource === "function") {
+          const src = state.map.getSource("ghost-location");
+          if (src) {
+            try {
+              state.map.getLayer("ghost-location")?.setVisibility("none");
+            } catch {}
+          }
+        } else if (state.ghostMarker) {
+          try { state.ghostMarker.setLatLng([0, 0]); } catch {}
+        }
+        return;
+      }
+    }
+
     // Draw/Move ghost marker
     if (state.map) {
       if (typeof state.map.addSource === "function") {
