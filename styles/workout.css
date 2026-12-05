@@ -689,6 +689,12 @@
 .hud-sensor-bar .indicator-icon.disconnected {
     color: var(--accent-red);
     border-color: var(--accent-red);
+    background: var(--accent-red-glow);
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.2);
+}
+
+.hud-sensor-bar .indicator-icon.connecting {
+    background: var(--accent-orange-glow);
 }
 
 .sensor-quality-status {
