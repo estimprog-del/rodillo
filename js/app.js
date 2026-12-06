@@ -674,6 +674,22 @@ document.addEventListener("DOMContentLoaded", async () => {
       "btn-help-back": t("backBtn"),
       "btn-history-back-top": t("backBtn"),
       "history-heading": t("historyHeading"),
+      "settings-title": t("settingsTitle"),
+      "btn-close-settings": t("closeBtn"),
+      "setting-language-label": t("languageLabel"),
+      "setting-language-desc": t("languageDesc"),
+      "setting-audio-label": t("radioLabel"),
+      "setting-audio-desc": t("radioDesc"),
+      "setting-pinganillo-label": t("pinganilloLabel"),
+      "setting-voice-label": t("voiceLabel"),
+      "btn-save-settings": t("saveChanges"),
+      "btn-settings-help": t("infoBtn"),
+      "btn-settings-privacy": t("privacyBtn"),
+      "backup-advanced-summary": t("backupAdvanced"),
+      "btn-backup-profiles": t("backupProfilesBtn"),
+      "btn-backup-history": t("backupHistoryBtn"),
+      "btn-backup-csv": t("backupCsvBtn"),
+      "btn-backup-session": t("backupSessionBtn"),
     };
     for (const [id, text] of Object.entries(textTargets)) {
       const el = document.getElementById(id);
