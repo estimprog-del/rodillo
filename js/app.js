@@ -288,8 +288,8 @@ function updateFullscreenButton() {
   const button = document.getElementById("btn-toggle-fullscreen");
   if (!button) return;
   button.textContent = document.fullscreenElement
-    ? "⛶ Salir de pantalla completa"
-    : "⛶ Pantalla completa";
+    ? t("fullscreenExit")
+    : t("fullscreenEnter");
 }
 
 function saveFullscreenPreference(value) {
@@ -637,6 +637,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       "modo-erg": t("modeTitleErg"),
       "modo-traditional": t("modeTitleTraditional"),
       "dashboard-stats-heading": t("dashboardStatsHeading"),
+      "dashboard-training-heading": t("trainingHeading"),
       "btn-dashboard-sensors": t("sensors"),
       "btn-dashboard-settings": t("settingsBtn"),
       "btn-open-help": t("infoBtn"),
@@ -645,11 +646,20 @@ document.addEventListener("DOMContentLoaded", async () => {
       "btn-show-import-user": t("importProfile"),
       "btn-trigger-import-backup": t("restoreBackup"),
       "btn-logout": t("logout"),
+      "start-info-line": t("startInfoLine"),
+      "mode-route-desc": t("modeRouteDesc"),
+      "mode-manual-desc": t("modeManualDesc"),
+      "mode-erg-desc": t("modeErgDesc"),
+      "mode-traditional-desc": t("modeTraditionalDesc"),
+      "shortcut-history-label": t("shortcutHistory"),
+      "shortcut-progress-label": t("shortcutProgress"),
     };
     for (const [id, text] of Object.entries(textTargets)) {
       const el = document.getElementById(id);
       if (el) el.textContent = text;
     }
+    // El botón de pantalla completa tiene texto dinámico según el estado
+    updateFullscreenButton();
   };
   // Aplicar inmediatamente y suscribirse a cambios de idioma
   translateDashboard();

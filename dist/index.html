@@ -52,7 +52,7 @@
             src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="
             crossorigin="anonymous"
         ></script>
-      <script type="module" crossorigin src="/rodillo/assets/index-COUf_lZk.js"></script>
+      <script type="module" crossorigin src="/rodillo/assets/index-r5iNEQb8.js"></script>
       <link rel="stylesheet" crossorigin href="/rodillo/assets/index-DXN0eBv7.css">
     </head>
     <body>
@@ -187,7 +187,7 @@
                     data-full-width-responsive="true"
                 ></ins>
 
-                <h2 style="font-size: 24px; margin-bottom: 20px">
+                <h2 id="dashboard-training-heading" style="font-size: 24px; margin-bottom: 20px">
                     Entrenamientos
                 </h2>
                 <div class="dashboard-modes">
@@ -196,7 +196,7 @@
                         <div>
                             <div class="mode-icon">🗺️</div>
                             <h3 class="mode-title" id="modo-route">NUEVA SESIÓN</h3>
-                            <p class="mode-desc">
+                            <p class="mode-desc" id="mode-route-desc">
                                 Entrenamiento con simulador de ruta. Carga un
                                 archivo GPX/TCX y el rodillo cambiará la
                                 resistencia automáticamente.
@@ -225,7 +225,7 @@
                         <div>
                             <div class="mode-icon">🎛️</div>
                             <h3 class="mode-title" id="modo-manual">SESIÓN MANUAL</h3>
-                            <p class="mode-desc">
+                            <p class="mode-desc" id="mode-manual-desc">
                                 Controla la resistencia de tu rodillo
                                 inteligente de manera manual usando botones de
                                 pendiente.
@@ -247,7 +247,7 @@
                         <div>
                             <div class="mode-icon">⚡</div>
                             <h3 class="mode-title" id="modo-erg">ENTRENAMIENTO ERG</h3>
-                            <p class="mode-desc">
+                            <p class="mode-desc" id="mode-erg-desc">
                                 Entrenamientos estructurados por potencia objetivo (% FTP / W).
                                 Carga archivos .zwo, .erg o .mrc y el rodillo ajustará la resistencia automáticamente.
                             </p>
@@ -271,7 +271,7 @@
                         <div>
                             <div class="mode-icon">🚲</div>
                             <h3 class="mode-title" id="modo-traditional">RODILLO TRADICIONAL</h3>
-                            <p class="mode-desc">
+                            <p class="mode-desc" id="mode-traditional-desc">
                                 Para rodillo no inteligente. Lee y registra la
                                 información de tus sensores externos
                                 (Vel/Cad/Pot) en tiempo real.
@@ -290,13 +290,14 @@
                 </div>
 
                 <h2
+                    id="dashboard-stats-heading"
                     style="
                         font-size: 20px;
                         margin-bottom: 16px;
                         margin-top: 12px;
                     "
                 >
-                    <h2 id="dashboard-stats-heading">Estadísticas e Historial</h2>
+                    Estadísticas e Historial
                 </h2>
                 <div class="dashboard-shortcuts">
                     <button
@@ -309,7 +310,7 @@
                         "
                     >
                         <span style="font-size: 24px">📋</span>
-                        <span style="font-weight: 700">Historial</span>
+                        <span id="shortcut-history-label" style="font-weight: 700">Historial</span>
                     </button>
                     <button
                         class="btn btn-dark glass-card"
@@ -321,7 +322,7 @@
                         "
                     >
                         <span style="font-size: 24px">📈</span>
-                        <span style="font-weight: 700">Progreso</span>
+                        <span id="shortcut-progress-label" style="font-weight: 700">Progreso</span>
                     </button>
                 </div>
             </div>
