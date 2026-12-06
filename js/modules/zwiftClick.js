@@ -7,7 +7,14 @@ import { showToast, showNotice } from "./toast.js";
 import { speak } from "./raceDirector.js";
 import { t } from "../core/i18n.js";
 
-// UUIDs
+// Identificación automática de mandos (izquierdo/derecho).
+// Se detecta la primera vez que el usuario pulsa un botón después de conectar.
+// Si pulsa flecha -> es izq, si pulsa PLUS/A/B/Y/Z -> es der.
+// El mapeo se guarda en localStorage para recordar en futuras conexiones.
+const deviceSideMap = JSON.parse(localStorage.getItem("rodilloint_clickDeviceSideMap") || "{}"); // { [deviceId]: "LEFT" | "RIGHT" }
+
+// Rastrea si ya hemos solicitado identificación para un lado concreto para no preguntar dos veces.
+const sideIdentificationRequested = { LEFT: false, RIGHT: false };
 const SERVICE_LEGACY = "00000001-19ca-4651-86e5-fa29dcdd09d1";
 const SERVICE_RIDE = "0000fc82-0000-1000-8000-00805f9b34fb";
 const CHAR_ASYNC_LEGACY = "00000002-19ca-4651-86e5-fa29dcdd09d1";
@@ -788,7 +795,16 @@ async function connect(side, knownDevice = null) {
       const bytes = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
       debugLog("[ZwiftClick]", side, `notify (${msg.type}):`, Array.from(bytes).map(b=>b.toString(16).padStart(2,'0')).join(' '));
 
-      if (msg.type === "buttons" && msg.mask !== null) {
+      // Bandera para identificar el lado del mando tras la conexión (solo una vez por conexión).
+      // Se usa un closure para conservar el estado entre llamadas al listener.
+      if (!("__identificationDone" in conn)) {
+        conn.__identificationDone = false;
+      }
+      if (!identificationInProgress) {
+        identificationInProgress = false;
+      }
+
+      if (msg.type === "buttons" && msg.mask !== null && !identificationInProgress) {
         conn.lastMask = msg.mask;
         const pressed = maskToPressed(msg.mask);
         const nowMs = Date.now();
@@ -824,6 +840,70 @@ async function connect(side, knownDevice = null) {
           debugLog("[ZwiftClick]", side, "pressed:", newlyPressed.join(','));
         }
         // Al soltar se detiene cualquier repetición de pulsación mantenida.
+        for (const btn of released) handleButtonRelease(side, btn);
+        for (const btn of newlyPressed) {
+          handleButtonPress(side, btn);
+        }
+      } else if (msg.type === "buttons" && msg.mask !== null && identificationInProgress) {
+        // Modo identificación: detectar qué botones se pulsaron para clasificar el mando.
+        const pressed = maskToPressed(msg.mask);
+        let detectedSide: "LEFT" | "RIGHT" | null = null;
+        for (const btn of pressed) {
+          // Botones del mando izquierdo: UP, DOWN, LEFT, RIGHT, MINUS
+          if (["UP", "DOWN", "LEFT", "RIGHT", "MINUS"].includes(btn)) {
+            detectedSide = "LEFT";
+            break;
+          }
+          // Botones del mando derecho: PLUS, A, B, Y, Z
+          if (["PLUS", "A", "B", "Y", "Z"].includes(btn)) {
+            detectedSide = "RIGHT";
+            break;
+          }
+        }
+        if (detectedSide && conn.device?.id) {
+          // Guardar el mapeo en localStorage.
+          deviceSideMap[conn.device.id] = detectedSide;
+          try {
+            localStorage.setItem("rodilloint_clickDeviceSideMap", JSON.stringify(deviceSideMap));
+            debugLog("[ZwiftClick]", "Mapeo guardado:", detectedSide, "para ID", conn.device.id);
+            showToast(
+              `Mando ${detectedSide === "LEFT" ? "izquierdo" : "derecho"} identificado automáticamente.`,
+              "success",
+              5000,
+            );
+          } catch {}
+          // Si ya tenemos los dos lados identificados, desactivar el modo identificación.
+          const hasBoth = Object.values(deviceSideMap).includes("LEFT") && Object.values(deviceSideMap).includes("RIGHT");
+          if (hasBoth) {
+            identificationInProgress = false;
+          } else {
+            // Pedir al usuario que pulse un botón del otro mando.
+            showToast(
+              `Mando ${detectedSide === "LEFT" ? "izquierdo" : "derecho"} identificado.\n` +
+              `Pulsa un botón en el otro mando para completarlo.`,
+              "info",
+              8000,
+            );
+          }
+        }
+        // Continuar con el procesamiento normal después de la identificación.
+        conn.lastMask = msg.mask;
+        const nowMs = Date.now();
+        conn.pressed = new Set(pressed);
+        // ... (resto del procesamiento existente)
+        if (!conn.pressedSince) conn.pressedSince = new Map();
+        for (const btn of pressed) {
+          if (!conn.pressedSince.has(btn)) conn.pressedSince.set(btn, nowMs);
+        }
+        for (const btn of [...conn.pressedSince.keys()]) {
+          if (!conn.pressed.has(btn)) conn.pressedSince.delete(btn);
+        }
+        const previous = conn.pressed || new Set();
+        const newlyPressed = pressed.filter((btn) => !previous.has(btn));
+        const released = [...previous].filter((btn) => !conn.pressed.has(btn));
+        if (newlyPressed.length > 0) {
+          conn.buttonPressCount = (conn.buttonPressCount || 0) + newlyPressed.length;
+        }
         for (const btn of released) handleButtonRelease(side, btn);
         for (const btn of newlyPressed) {
           handleButtonPress(side, btn);
@@ -870,6 +950,25 @@ async function connect(side, knownDevice = null) {
         conn.syncRx.writeValueWithoutResponse(RIDEON).catch(() => {});
       }
     }, HEARTBEAT_INTERVAL_MS);
+
+    // Intentar identificar el lado del mando si no está identificado aún.
+    setTimeout(() => {
+      // Si ya tenemos el ID de este dispositivo mapeado a un lado, no volvemos a preguntar.
+      if (conn.device?.id && deviceSideMap[conn.device.id]) {
+        debugLog("[ZwiftClick]", side, "lado ya identificado como", deviceSideMap[conn.device.id]);
+        return;
+      }
+      // Si ya identificamos ambos lados, no hacemos nada.
+      if (Object.values(deviceSideMap).filter(v => v).length >= 2) return;
+
+      // Solicitamos al usuario que pulse un botón para identificar el mando.
+      showToast(
+        "Pulsa un botón en el mando Zwift Click para identificarlo automáticamente.\n" +
+        "(Flechas = Izquierda, PLUS/A/B/Y/Z = Derecha)",
+        "info",
+        10000,
+      );
+    }, 3000);
 
     updateStatus(side, "CONECTADO");
     scheduleUnlockHint(side);
