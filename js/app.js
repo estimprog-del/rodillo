@@ -29,7 +29,7 @@ import {
 import { bindEvents } from "./modules/events.js";
 import { initPrivacyConsent } from "./modules/privacyConsent.js";
 import { initAudioSettings } from "./modules/settingsAudio.js";
-import { initLanguageSettings } from "./modules/settingsLanguage.js";
+import { initLanguageSettings, initUserLanguageSelector } from "./modules/settingsLanguage.js";
 import { initI18n, t } from "./core/i18n.js";
 import { initHelpView, refreshHelpStatus } from "./modules/helpView.js";
 import { initGoogleSync, autoPushIfConnected } from "./modules/googleSync.js";
@@ -627,6 +627,29 @@ document.addEventListener("DOMContentLoaded", async () => {
   initAudioSettings();
   initI18n();
   initLanguageSettings();
+  initUserLanguageSelector();
+  // Actualizar textos del dashboard al cargar y al cambiar de idioma
+  const translateDashboard = () => {
+    const translations = {
+      modoRoute: t("modeTitleRoute"),
+      modoManual: t("modeTitleManual"),
+      modoErg: t("modeTitleErg"),
+      modoTraditional: t("modeTitleTraditional"),
+    };
+    const elements = {
+      modoRoute: document.getElementById("modo-route"),
+      modoManual: document.getElementById("modo-manual"),
+      modoErg: document.getElementById("modo-erg"),
+      modoTraditional: document.getElementById("modo-traditional"),
+    };
+    for (const [id, el] of Object.entries(elements)) {
+      if (el) el.textContent = translations[id];
+    }
+  };
+  // Aplicar inmediatamente y suscribirse a cambios de idioma
+  translateDashboard();
+  const unsubscribe = subscribeLanguageChange(translateDashboard);
+  
   initGoogleSync();
   try { initZwiftClick(); } catch (e) { console.warn('ZwiftClick init failed:', e); }
   try { initZwiftClickConfig(); } catch (e) { console.warn('ZwiftClick config init failed:', e); }

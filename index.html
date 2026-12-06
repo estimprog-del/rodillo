@@ -123,6 +123,12 @@
                     <button class="btn btn-dark" id="btn-open-info-start">
                         ℹ️ Información
                     </button>
+                    <select id="user-language-select" style="padding: 8px; border-radius: 6px; background: #1f2937; border: 1px solid #374151; color: white; min-width: 140px;">
+                        <option value="es">Español</option>
+                        <option value="en">English</option>
+                        <option value="fr">Français</option>
+                        <option value="pt">Português</option>
+                    </select>
                 </div>
                 <input type="file" id="backup-file-input" style="display:none" accept=".json">
             </div>
@@ -204,7 +210,7 @@
                     <div class="glass-card mode-card route" id="mode-route">
                         <div>
                             <div class="mode-icon">🗺️</div>
-                            <h3 class="mode-title">NUEVA SESIÓN</h3>
+                            <h3 class="mode-title" id="modo-route">NUEVA SESIÓN</h3>
                             <p class="mode-desc">
                                 Entrenamiento con simulador de ruta. Carga un
                                 archivo GPX/TCX y el rodillo cambiará la
@@ -233,7 +239,7 @@
                     <div class="glass-card mode-card manual" id="mode-manual">
                         <div>
                             <div class="mode-icon">🎛️</div>
-                            <h3 class="mode-title">SESIÓN MANUAL</h3>
+                            <h3 class="mode-title" id="modo-manual">SESIÓN MANUAL</h3>
                             <p class="mode-desc">
                                 Controla la resistencia de tu rodillo
                                 inteligente de manera manual usando botones de
@@ -255,7 +261,7 @@
                     <div class="glass-card mode-card erg" id="mode-erg">
                         <div>
                             <div class="mode-icon">⚡</div>
-                            <h3 class="mode-title">ENTRENAMIENTO ERG</h3>
+                            <h3 class="mode-title" id="modo-erg">ENTRENAMIENTO ERG</h3>
                             <p class="mode-desc">
                                 Entrenamientos estructurados por potencia objetivo (% FTP / W).
                                 Carga archivos .zwo, .erg o .mrc y el rodillo ajustará la resistencia automáticamente.
@@ -279,7 +285,7 @@
                     >
                         <div>
                             <div class="mode-icon">🚲</div>
-                            <h3 class="mode-title">RODILLO TRADICIONAL</h3>
+                            <h3 class="mode-title" id="modo-traditional">RODILLO TRADICIONAL</h3>
                             <p class="mode-desc">
                                 Para rodillo no inteligente. Lee y registra la
                                 información de tus sensores externos
@@ -305,7 +311,7 @@
                         margin-top: 12px;
                     "
                 >
-                    Estadísticas e Historial
+                    <h2 id="dashboard-stats-heading">Estadísticas e Historial</h2>
                 </h2>
                 <div class="dashboard-shortcuts">
                     <button

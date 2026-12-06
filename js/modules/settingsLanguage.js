@@ -17,6 +17,27 @@ import * as settingsAudio from "./settingsAudio.js";
 
 const LANGUAGE_LABELS = { es: "Español", en: "English", fr: "Français", pt: "Português" };
 
+const USER_LANGUAGE_SELECT_ID = "user-language-select";
+
+export function initUserLanguageSelector() {
+  const select = document.getElementById(USER_LANGUAGE_SELECT_ID);
+  if (!select) return () => {};
+  const sync = () => {
+    const languages = getSupportedLanguages();
+    select.innerHTML = "";
+    for (const lang of languages) {
+      const o = document.createElement("option");
+      o.value = lang;
+      o.textContent = LANGUAGE_LABELS[lang] ?? lang;
+      select.appendChild(o);
+    }
+    select.value = getLanguage();
+  };
+  select.addEventListener("change", (e) => setLanguage(e.target.value));
+  sync();
+  return () => {};
+}
+
 export function initLanguageSettings() {
   const select = document.getElementById("setting-language");
   if (!select) return;
