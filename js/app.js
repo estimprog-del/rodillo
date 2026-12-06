@@ -30,7 +30,7 @@ import { bindEvents } from "./modules/events.js";
 import { initPrivacyConsent } from "./modules/privacyConsent.js";
 import { initAudioSettings } from "./modules/settingsAudio.js";
 import { initLanguageSettings, initUserLanguageSelector } from "./modules/settingsLanguage.js";
-import { initI18n, t } from "./core/i18n.js";
+import { initI18n, t, subscribeLanguageChange } from "./core/i18n.js";
 import { initHelpView, refreshHelpStatus } from "./modules/helpView.js";
 import { initGoogleSync, autoPushIfConnected } from "./modules/googleSync.js";
 import { showToast, showConfirm } from "./modules/toast.js";
