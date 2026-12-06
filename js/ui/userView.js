@@ -5,6 +5,7 @@ import { hideModal } from "../modules/ui.js";
 import { showToast, showConfirm } from "../modules/toast.js";
 import { loadDashboardHeader } from "./dashboard.js";
 import { isAvatarDataUrl, processAvatarImage } from "../utils/imageUtils.js";
+import { getLanguage, setLanguage } from "../core/i18n.js";
 
 let _navigateTo = null;
 let newAvatarDataUrl = null;
@@ -253,6 +254,8 @@ export async function deleteProfileFromSelectScreen(id, name) {
  */
 export function selectUser(user) {
   state.currentUser = user;
+  // Aplicar el idioma guardado en el perfil (si lo tiene)
+  if (user?.language) setLanguage(user.language);
   loadWorkoutLayoutForUser(user);
   localStorage.setItem("rodilloint_userId", user.id);
   if (_navigateTo) _navigateTo("dashboard");
@@ -314,6 +317,7 @@ export async function handleAddUserSubmit(e) {
         height,
         avatarUrl: newAvatarDataUrl,
         imageUri: newAvatarDataUrl,
+        language: getLanguage(),
       });
       const user = await DbManager.getUserById(newId);
       hideModal("add-user");

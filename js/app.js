@@ -654,6 +654,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Aplicar inmediatamente y suscribirse a cambios de idioma
   translateDashboard();
   const unsubscribe = subscribeLanguageChange(translateDashboard);
+
+  // Persistir el idioma elegido dentro del perfil del usuario activo
+  // (se incluye automáticamente en el backup/exportación de perfiles)
+  subscribeLanguageChange((lang) => {
+    if (!state.currentUser) return;
+    state.currentUser = { ...state.currentUser, language: lang };
+    DbManager.updateUser(state.currentUser).catch((err) =>
+      console.warn("[i18n] No se pudo guardar el idioma en el perfil:", err)
+    );
+  });
   
   initGoogleSync();
   try { initZwiftClick(); } catch (e) { console.warn('ZwiftClick init failed:', e); }
