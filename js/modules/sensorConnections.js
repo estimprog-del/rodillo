@@ -2,6 +2,7 @@ import { state } from "./state.js";
 import { setElDisplay } from "./ui.js";
 import { showToast } from "./toast.js";
 import { zwiftClickConnections } from "./zwiftClick.js";
+import { t } from "../core/i18n.js";
 
 export function createSensorConnectionsController() {
   const bleManager = () => window.BleManager;
@@ -156,23 +157,23 @@ export function createSensorConnectionsController() {
 
       if (!hasBluetooth && btn) {
         btn.disabled = true;
-        btn.textContent = "No Soportado";
+        btn.textContent = t("notSupported");
       }
 
       if (conn.status === "CONECTADO") {
         card.className = "glass-card sensor-card connected";
-        label.textContent = `Conectado: ${conn.name}`;
-        btn.textContent = "Desconectar";
+        label.textContent = t("connectedPrefix", { name: conn.name });
+        btn.textContent = t("disconnectBtn");
         btn.className = "btn btn-danger btn-sm";
       } else if (conn.status === "BUSCANDO" || conn.status === "CONECTANDO") {
         card.className = "glass-card sensor-card disconnected";
-        label.textContent = "Conectando...";
-        btn.textContent = "Buscando";
+        label.textContent = t("connectingStatus");
+        btn.textContent = t("searchingBtn");
         btn.disabled = true;
       } else {
         card.className = "glass-card sensor-card disconnected";
-        label.textContent = "Desconectado";
-        btn.textContent = "Conectar";
+        label.textContent = t("disconnectedStatus");
+        btn.textContent = t("connectBtn");
         btn.className = "btn btn-dark btn-sm";
         btn.disabled = false;
       }
@@ -181,11 +182,11 @@ export function createSensorConnectionsController() {
     // Update virtual button active style
     if (bleManager().simulator.isActive) {
       document.getElementById("btn-toggle-sim").textContent =
-        "Desactivar Rodillo Virtual";
+        t("deactivateVirtualRoller");
       document.getElementById("btn-toggle-sim").className = "btn btn-danger";
     } else {
       document.getElementById("btn-toggle-sim").textContent =
-        "Activar Rodillo Virtual";
+        t("activateVirtualRoller");
       document.getElementById("btn-toggle-sim").className = "btn btn-secondary";
     }
 

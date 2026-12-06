@@ -786,6 +786,44 @@ document.addEventListener("DOMContentLoaded", async () => {
       const el = document.querySelector(selector);
       if (el) el.textContent = text;
     }
+    // Pantalla de conexiones Bluetooth
+    const connectionTargets = {
+      "connections-heading": t("connectionsHeading"),
+      "connections-intro": t("connectionsIntro"),
+      "virtual-mode-title": t("virtualModeTitle"),
+      "virtual-mode-desc": t("virtualModeDesc"),
+      "btn-connections-back": t("backShort"),
+      "btn-connections-continue": t("continueSession"),
+    };
+    for (const [id, text] of Object.entries(connectionTargets)) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+    const sensorNames = {
+      "#sensor-TRAINER .sensor-name": t("sensorTrainer"),
+      "#sensor-HRM .sensor-name": t("sensorHrm"),
+      "#sensor-POWER .sensor-name": t("sensorPower"),
+      "#sensor-CSC .sensor-name": t("sensorCsc"),
+      "#sensor-ZWIFT-LEFT .sensor-name": t("sensorZwiftLeft"),
+      "#sensor-ZWIFT-RIGHT .sensor-name": t("sensorZwiftRight"),
+    };
+    for (const [selector, text] of Object.entries(sensorNames)) {
+      const el = document.querySelector(selector);
+      if (el) el.textContent = text;
+    }
+    const diagSummary = document.querySelector("#ble-diagnostics summary");
+    if (diagSummary) diagSummary.textContent = t("bleDiagTitle");
+    const diagTerms = [
+      t("bleBrowser"),
+      t("bleSecureConn"),
+      t("bleWebBt"),
+      t("blePermission"),
+      t("bleSensors"),
+      t("bleLastError"),
+    ];
+    document.querySelectorAll("#ble-diagnostics dt").forEach((el, i) => {
+      if (diagTerms[i]) el.textContent = diagTerms[i];
+    });
     // Tarjetas de métricas del resumen (mismo orden que en el HTML)
     const summaryTitles = [
       t("sumActivityTime"),
