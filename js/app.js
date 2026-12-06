@@ -846,6 +846,41 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.querySelectorAll("#modal-zwift-click .zwift-click-press-label").forEach((el, i) => {
       if (pressLabels[i]) el.textContent = pressLabels[i];
     });
+    // Ayuda: cabecera, intro, TOC y barra de herramientas
+    const helpChrome = {
+      "help-intro": t("helpIntro"),
+      "help-meta": t("helpMeta"),
+      "btn-help-check": t("helpCheckAgain"),
+      "btn-help-open-diagnostics": t("helpOpenDiag"),
+      "btn-help-expand-all": t("helpExpandAll"),
+      "btn-help-collapse-all": t("helpCollapseAll"),
+    };
+    for (const [id, text] of Object.entries(helpChrome)) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+    const helpStatusSub = document.querySelector(".help-status-subtitle");
+    if (helpStatusSub) helpStatusSub.textContent = t("helpStatusSubtitle");
+    const helpTocLabel = document.querySelector(".help-toc-label");
+    if (helpTocLabel) helpTocLabel.textContent = t("helpTocLabel");
+    const helpTocLinks = {
+      "#help-requisitos": t("helpTocReqs"),
+      "#help-primeros-pasos": t("helpTocStart"),
+      "#help-sensores": t("helpTocSensors"),
+      "#help-modos": t("helpTocModes"),
+      "#help-sesion": t("helpTocSession"),
+      "#help-datos": t("helpTocData"),
+      "#help-problemas": t("helpTocProblems"),
+      "#help-novedades": t("helpTocNews"),
+    };
+    for (const [href, text] of Object.entries(helpTocLinks)) {
+      const el = document.querySelector(`.help-toc a[href='${href}']`);
+      if (el) el.textContent = text;
+    }
+    const helpDtTerms = [t("bleBrowser"), t("bleSecureConn"), t("bleWebBt")];
+    document.querySelectorAll("#screen-help .help-status-list dt").forEach((el, i) => {
+      if (helpDtTerms[i]) el.textContent = helpDtTerms[i];
+    });
     // Ayuda: headings y summaries con clave i18n estable en data-i18n-key
     const helpRoot = document.getElementById("screen-help");
     if (helpRoot) {
