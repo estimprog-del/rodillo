@@ -6,6 +6,7 @@
  */
 
 import { audioPlayer } from "./audioPlayer.js";
+import { getLanguage, t } from "../core/i18n.js";
 
 const MAX_COOLDOWN_MS = 60000; // 60s cooldown
 
@@ -48,9 +49,30 @@ function getVoice() {
     const forced = voices.find((v) => v.name === _forcedVoiceName);
     if (forced) return forced;
   }
-  const esVoice = voices.find((v) => v.lang === "es-ES");
-  const fallback = voices.find((v) => v.lang === "es") || voices[0];
-  return esVoice || fallback || null;
+  // Elige la voz según el idioma de la app (es -> es-ES, en -> en-US, fr -> fr-FR, etc.)
+  const lang = getLanguage();
+  const wanted =
+    lang === "en" ? ["en-US", "en-GB", "en"] : lang === "fr" ? ["fr-FR", "fr"] : ["es-ES", "es"];
+  const voice =
+    voices.find((v) => wanted.some((l) => (v.lang || "").toLowerCase().startsWith(l))) ||
+    voices.find((v) => (v.lang || "").toLowerCase().startsWith(lang || "")) ||
+    voices[0];
+  return voice || null;
+}
+
+/**
+ * Selecciona la mejor voz disponible para el idioma indicado
+ * (es -> español, en -> inglés). Se usa al cambiar el idioma de la app.
+ */
+export function setVoiceForLanguage(lang) {
+  const voices = getAllVoices();
+  const wanted =
+    lang === "en" ? ["en-US", "en-GB", "en"] : lang === "fr" ? ["fr-FR", "fr"] : ["es-ES", "es"];
+  const voice =
+    voices.find((v) => wanted.some((l) => (v.lang || "").toLowerCase().startsWith(l))) ||
+    voices[0] ||
+    null;
+  setVoice(voice ? voice.name : "");
 }
 
 function updateButtonState() {
@@ -74,11 +96,12 @@ function speakInternal(text, priority) {
 
   const utterance = new SpeechSynthesisUtterance(text);
   const voice = getVoice();
+  const fallbackLang = getLanguage() === "en" ? "en-US" : "es-ES";
   if (voice) {
     utterance.voice = voice;
-    utterance.lang = voice.lang || "es-ES";
+    utterance.lang = voice.lang || fallbackLang;
   } else {
-    utterance.lang = "es-ES";
+    utterance.lang = fallbackLang;
   }
   utterance.rate = 1.05;
   utterance.pitch = 0.9;
@@ -137,7 +160,7 @@ export async function togglePinganillo(force) {
     // On first activation, speak a brief welcome to test voice
     if (!_hasWelcomed) {
       _hasWelcomed = true;
-      speakInternal("Pinganillo conectado, listo para rodar.", true);
+      speakInternal(t("voice.pinganilloConnected"), true);
     }
   } else {
     window.speechSynthesis.cancel();

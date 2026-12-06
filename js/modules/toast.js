@@ -1,7 +1,11 @@
 /**
  * toast.js - Sistema de notificaciones toast para RodilloInt
  * Reemplaza alert() y confirm() nativos del navegador.
+ * Los mensajes se resuelven con el motor i18n (t): si la clave existe se traduce,
+ * si no existe se devuelve el string original (fallback).
  */
+
+import { t } from "../core/i18n.js";
 
 let _toastContainer = null;
 
@@ -22,7 +26,8 @@ function getToastContainer() {
  * @param {"info"|"success"|"warning"|"error"} type  Tipo de toast
  * @param {number} duration  Duración en ms (0 = permanente hasta cerrar)
  */
-export function showToast(message, type = "info", duration = 4000) {
+export function showToast(message, type = "info", duration = 4000, params) {
+  const text = typeof message === "string" ? t(message, params) : message;
   const container = getToastContainer();
 
   const toast = document.createElement("div");
@@ -33,7 +38,7 @@ export function showToast(message, type = "info", duration = 4000) {
 
   toast.innerHTML =
     `<span class="toast-icon">${icons[type] ?? "ℹ️"}</span>` +
-    `<span class="toast-message">${escapeToastHtml(message)}</span>` +
+    `<span class="toast-message">${escapeToastHtml(text)}</span>` +
     `<button class="toast-close" aria-label="Cerrar">×</button>`;
 
   toast.querySelector(".toast-close").addEventListener("click", () => dismissToast(toast));
@@ -68,16 +73,18 @@ function dismissToast(toast) {
  * @returns {Promise<boolean>}
  */
 export function showConfirm(message, confirmText = "Aceptar", confirmStyle = "danger") {
+  const text = typeof message === "string" ? t(message) : message;
+  const resolvedConfirmText = typeof confirmText === "string" ? t(confirmText) : confirmText;
   return new Promise((resolve) => {
     const overlay = document.createElement("div");
     overlay.className = "toast-confirm-overlay";
 
     overlay.innerHTML =
       `<div class="toast-confirm-box" role="dialog" aria-modal="true">` +
-        `<p class="toast-confirm-message">${escapeToastHtml(message)}</p>` +
+        `<p class="toast-confirm-message">${escapeToastHtml(text)}</p>` +
         `<div class="toast-confirm-actions">` +
           `<button class="toast-btn toast-btn-cancel">Cancelar</button>` +
-          `<button class="toast-btn toast-btn-confirm toast-btn-${confirmStyle}">${escapeToastHtml(confirmText)}</button>` +
+          `<button class="toast-btn toast-btn-confirm toast-btn-${confirmStyle}">${escapeToastHtml(resolvedConfirmText)}</button>` +
         `</div>` +
       `</div>`;
 
@@ -113,6 +120,8 @@ let noticeQueue = Promise.resolve();
  * @returns {Promise<boolean>}
  */
 export function showNotice(message, buttonText = "Aceptar", style = "primary") {
+  const text = typeof message === "string" ? t(message) : message;
+  const resolvedButtonText = typeof buttonText === "string" ? t(buttonText) : buttonText;
   const display = () =>
     new Promise((resolve) => {
       const overlay = document.createElement("div");
@@ -120,9 +129,9 @@ export function showNotice(message, buttonText = "Aceptar", style = "primary") {
 
       overlay.innerHTML =
         `<div class="toast-confirm-box" role="alertdialog" aria-modal="true">` +
-          `<p class="toast-confirm-message">${escapeToastHtml(message)}</p>` +
+          `<p class="toast-confirm-message">${escapeToastHtml(text)}</p>` +
           `<div class="toast-confirm-actions">` +
-            `<button class="toast-btn toast-btn-confirm toast-btn-${style}">${escapeToastHtml(buttonText)}</button>` +
+            `<button class="toast-btn toast-btn-confirm toast-btn-${style}">${escapeToastHtml(resolvedButtonText)}</button>` +
           `</div>` +
         `</div>`;
 

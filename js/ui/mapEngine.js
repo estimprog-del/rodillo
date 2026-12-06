@@ -1,6 +1,7 @@
 // js/ui/mapEngine.js - Motor de mapas (Leaflet 2D, MapLibre 3D y cámara FPV)
 import { state, saveStateToLocalStorage } from "../modules/state.js";
 import { showToast } from "../modules/toast.js";
+import { t } from "../core/i18n.js";
 
 export const MAPTILER_API_KEY = import.meta.env.VITE_MAPTILER_API_KEY || "";
 export const MAP_VIEW_MODES = ["2D", "3D_AEREO", "3D_FPV"];
@@ -250,7 +251,7 @@ export function toggleMapEngine(btn) {
     createOrientationToggleButton();
   } else {
     if (!MAPTILER_API_KEY) {
-      showToast("El mapa 3D no está configurado: falta la clave de MapTiler.", "warning");
+      showToast(t("toast.map3dNotConfigured"), "warning");
       return;
     }
 
@@ -352,7 +353,7 @@ export function toggleMapEngine(btn) {
         const status = e?.error?.status;
         if (!mapErrorAlertShown && (status === 401 || status === 403)) {
           mapErrorAlertShown = true;
-          showToast("Error de autorización del mapa 3D. Revisa la clave de MapTiler.", "error");
+          showToast(t("toast.mapAuthError"), "error");
         }
         const errorMessage = mapError?.message || String(mapError || "");
         if (errorMessage && !reportedMapErrors.has(errorMessage)) {

@@ -29,6 +29,8 @@ import {
 import { bindEvents } from "./modules/events.js";
 import { initPrivacyConsent } from "./modules/privacyConsent.js";
 import { initAudioSettings } from "./modules/settingsAudio.js";
+import { initLanguageSettings } from "./modules/settingsLanguage.js";
+import { initI18n, t } from "./core/i18n.js";
 import { initHelpView, refreshHelpStatus } from "./modules/helpView.js";
 import { initGoogleSync, autoPushIfConnected } from "./modules/googleSync.js";
 import { showToast, showConfirm } from "./modules/toast.js";
@@ -297,7 +299,7 @@ function saveFullscreenPreference(value) {
 
 async function toggleFullscreen() {
   if (!document.fullscreenEnabled) {
-    showToast("El navegador no permite pantalla completa en este dispositivo.", "warning");
+    showToast(t("toast.fullscreenUnsupported"), "warning");
     return;
   }
 
@@ -330,7 +332,7 @@ function closeFullscreenRecovery() {
 async function reactivateFullscreen() {
   closeFullscreenRecovery();
   if (!document.fullscreenEnabled) {
-    showToast("El navegador no permite pantalla completa en este dispositivo.", "warning");
+    showToast(t("toast.fullscreenUnsupported"), "warning");
     return;
   }
   await document.documentElement.requestFullscreen();
@@ -510,7 +512,7 @@ function loadWorkoutsScreen(filter = "all") {
     state.currentMode = "ERG";
     state.connectionsReturnScreen = "workouts";
     saveStateToLocalStorage();
-    showToast(`Entrenamiento cargado: ${workout.name}`, "success");
+    showToast(t("toast.workoutLoaded", { name: workout.name }), "success");
     navigateTo("connections");
   }, undefined, (workout) => {
     workoutEditor.openWorkoutEditor(workout, "copy");
@@ -623,6 +625,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   loadWorkoutsScreen();
   initPrivacyConsent();
   initAudioSettings();
+  initI18n();
+  initLanguageSettings();
   initGoogleSync();
   try { initZwiftClick(); } catch (e) { console.warn('ZwiftClick init failed:', e); }
   try { initZwiftClickConfig(); } catch (e) { console.warn('ZwiftClick config init failed:', e); }
@@ -892,13 +896,13 @@ function configureWorkoutHudForMode() {
     const modeText = document.getElementById("manual-mode-label-text");
     const btn = document.getElementById("btn-toggle-manual-mode");
     if (state.manualMode === "ERG") {
-      if (modeText) modeText.textContent = "Potencia Objetivo";
+      if (modeText) modeText.textContent = t("hud.powerTarget");
       if (label) label.textContent = `${state.targetWatts || 150} W`;
-      if (btn) btn.textContent = "Cambiar a Modo Pendiente (%)";
+      if (btn) btn.textContent = t("hud.changeToPending");
     } else {
-      if (modeText) modeText.textContent = "Pendiente";
+      if (modeText) modeText.textContent = t("hud.pending");
       if (label) label.textContent = `${(state.currentSlope || 0).toFixed(1)}%`;
-      if (btn) btn.textContent = "Cambiar a Modo ERG (W)";
+      if (btn) btn.textContent = t("hud.changeToErg");
     }
   }
 
@@ -1031,14 +1035,14 @@ function startModeFlow(mode) {
   if (mode === "ROUTE" || mode === "MANUAL" || mode === "ERG") {
     // Requires a controllable trainer, speed or power sensors to calculate virtual metrics
     if (!hasControllable && !hasPower && !hasSpeed && !isVirtual) {
-      showToast("Se necesita conectar al menos un sensor (Rodillo inteligente, potenciómetro, sensor de velocidad) o activar el Rodillo Virtual para iniciar entrenamientos interactivos.", "warning");
+      showToast(t("toast.needSensor"), "warning");
       navigateTo("connections");
       return;
     }
   }
 
   if (mode === "ERG" && !state.currentWorkout) {
-    showToast("Primero selecciona un entrenamiento ERG o importa uno .zwo/.erg.", "warning");
+    showToast(t("toast.noWorkoutSelected"), "warning");
     navigateTo("workouts");
     return;
   }
@@ -1433,7 +1437,7 @@ function enterWorkoutScreen() {
     state.routeWarmupDistanceKm = 0;
     setElDisplay("workout-warmup-banner", "flex");
     setElText("warmup-timer-text", "05:00 restantes");
-    showToast("⏱️ Calentamiento llano de 5 min activado (0% pendiente)", "info");
+    showToast(t("workout.warmupActivated"), "info");
   } else {
     state.routeWarmupActive = false;
     state.routeWarmupRemainingSeconds = 0;
@@ -1496,7 +1500,7 @@ async function handleGpxUpload(e) {
   // Validación de extensión
   const fileName = file.name.toLowerCase();
   if (!fileName.endsWith(".gpx") && !fileName.endsWith(".tcx")) {
-    showToast("Por favor, selecciona un archivo válido (.gpx o .tcx).", "warning");
+    showToast(t("toast.fileInvalidType"), "warning");
     return;
   }
 
@@ -1558,7 +1562,7 @@ async function handleGpxUpload(e) {
     }
   } catch (err) {
     console.error("Error al procesar el archivo GPX:", err);
-    showToast("Error: El archivo no es válido o está corrupto. Asegúrate de que contiene datos de ruta.", "error");
+    showToast(t("toast.fileInvalid"), "error");
     if (label) label.textContent = "Error al cargar archivo.";
   } finally {
     if (btnPick) {
@@ -1986,7 +1990,7 @@ async function startSession() {
 
     if (state.currentMode === "ERG") {
       if (!state.currentWorkout) {
-        showToast("Primero selecciona un entrenamiento ERG.", "warning");
+        showToast(t("toast.noWorkoutSelectedErg"), "warning");
         navigateTo("workouts");
         state.isSessionActive = false;
         return;
@@ -2049,7 +2053,7 @@ async function startSession() {
 
   } catch (e) {
     console.error(e);
-    showToast("No se pudo inicializar la base de datos de entrenamiento.", "error");
+    showToast(t("toast.dbError"), "error");
   }
 }
 
@@ -2184,7 +2188,7 @@ function startTimerInterval() {
             if (!state._descentSimToastShown) {
               state._descentSimToastShown = true;
               if (typeof showToast === "function") {
-                showToast("Velocidad simulada en descenso activada (freewheeling).", "info", 3000);
+                showToast(t("workout.freewheeling"), "info", 3000);
               }
             }
           }
@@ -2558,7 +2562,7 @@ async function stopSessionFlow(options = {}) {
               if (wantBackup) {
                 try {
                   await exportAllData({ automatic: false });
-                  showToast("Backup descargado con éxito.", "success");
+                  showToast(t("backup.downloadSuccess"), "success");
                 } catch (e) {
                   console.error("Error al exportar backup:", e);
                 }
@@ -2656,9 +2660,9 @@ async function stopSessionFlow(options = {}) {
           state.currentUser = updatedUser;
           saveStateToLocalStorage();
           if (window._loadDashboardHeader) window._loadDashboardHeader(state);
-          showToast(`FTP actualizado a ${rampFtpEstimate.estimatedFtp} W`, "success");
+          showToast(t("toast.ftpUpdated", { ftp: rampFtpEstimate.estimatedFtp }), "success");
         } else {
-          showToast("Se mantiene el FTP anterior.", "info");
+          showToast(t("toast.ftpKept"), "info");
         }
       } catch (ftpError) {
         console.warn("No se pudo actualizar el FTP tras el ramp test:", ftpError);
@@ -2974,7 +2978,7 @@ function changeVirtualGear(delta) {
     if (now - lastGearDisabledToastAt > 3000) {
       lastGearDisabledToastAt = now;
       showToast(
-        "Las marchas virtuales están desactivadas. Actívalas en Ajustes.",
+        t("toast.virtualGearsDisabled"),
         "warning"
       );
     }
@@ -3009,7 +3013,7 @@ function finishWarmup() {
     state.lastSlopeRampTime = Date.now();
     syncSlopeDisplayLabels();
   }
-  showToast("🚀 ¡Calentamiento finalizado! Iniciando el tramo...", "success");
+  showToast(t("workout.warmupFinished"), "success");
 }
 window.finishWarmup = finishWarmup;
 
@@ -3043,7 +3047,7 @@ function maybeStartCooldown(routeDistKm) {
   );
   syncSlopeDisplayLabels();
   showToast(
-    "🧘 ¡Ruta completada! Enfriamiento llano de 5 min (0% pendiente).",
+    t("workout.routeCompleted"),
     "info"
   );
 }
@@ -3059,7 +3063,7 @@ function finishCooldown() {
   state.lastSlopeRampTime = Date.now();
   applyTrainerSlope(0);
   syncSlopeDisplayLabels();
-  showToast("✅ Enfriamiento completado. Guardando la sesión...", "success");
+  showToast(t("workout.cooldownCompleted"), "success");
   void stopSessionFlow({ skipConfirm: true });
 }
 window.finishCooldown = finishCooldown;
@@ -3430,7 +3434,7 @@ window.toggleMapEngine = async function(btn) {
     else {
         console.log(`Cambiando a motor MapLibre ${nextMode}...`);
         if (!MAPTILER_API_KEY) {
-            showToast("El mapa 3D no está configurado: falta la clave de MapTiler.", "warning");
+            showToast(t("toast.map3dNotConfigured"), "warning");
             return;
         }
 
@@ -3597,7 +3601,7 @@ window.toggleMapEngine = async function(btn) {
                 const status = e?.error?.status;
                 if (!mapErrorAlertShown && (status === 401 || status === 403)) {
                     mapErrorAlertShown = true;
-                    showToast("Error de autorización del mapa 3D. Revisa la clave de MapTiler.", "error");
+                    showToast(t("toast.mapAuthError"), "error");
                 }
                 const errorMessage = mapError?.message || String(mapError || "");
                 if (errorMessage && !reportedMapErrors.has(errorMessage)) {
@@ -3625,14 +3629,14 @@ async function handleSessionExport() {
     if (session && data.length > 0) {
       const uName = state.currentUser ? state.currentUser.name : "Usuario";
       if (!session.gpxPath) {
-        showToast("Las sesiones manuales no tienen una ruta GPS para exportar.", "info");
+        showToast(t("toast.exportManualNoRoute"), "info");
         return;
       }
       if (!GpxManager.exportSession(session, data, uName)) {
-        showToast("Esta sesión no contiene coordenadas GPS válidas para exportar.", "warning");
+        showToast(t("toast.exportNoValidRoute"), "warning");
       }
     } else {
-      showToast("Error: No hay datos de telemetría válidos para exportar.", "error");
+      showToast(t("toast.exportNoTelemetryError"), "error");
     }
   } catch (e) {
     console.error(e);
@@ -3649,17 +3653,17 @@ async function handleSessionFitExport() {
     const data = await DbManager.getSensorDataForSession(sessionId);
 
     if (!session || data.length === 0) {
-      showToast("Error: No hay datos de telemetría válidos para exportar.", "error");
+      showToast(t("toast.exportNoTelemetryError"), "error");
       return;
     }
 
     const userName = state.currentUser ? state.currentUser.name : "Usuario";
     if (!GpxManager.exportSessionFit(session, data, userName)) {
-      showToast("No se pudo generar el archivo FIT de esta sesión.", "error");
+      showToast(t("toast.exportFitFailed"), "error");
     }
   } catch (error) {
     console.error("Error exportando FIT de la sesión:", error);
-    showToast("No se pudo exportar el FIT de la sesión.", "error");
+    showToast(t("toast.exportFitFailed"), "error");
   }
 }
 window.handleSessionFitExport = handleSessionFitExport;
@@ -3673,17 +3677,17 @@ async function handleSessionCsvExport() {
     const data = await DbManager.getSensorDataForSession(sessionId);
 
     if (!session || data.length === 0) {
-      showToast("Error: No hay datos de telemetría válidos para exportar.", "error");
+      showToast(t("toast.exportNoTelemetryError"), "error");
       return;
     }
 
     const userName = state.currentUser ? state.currentUser.name : "Usuario";
     if (!GpxManager.exportSessionCsv(session, data, userName)) {
-      showToast("No se pudo generar el archivo CSV de esta sesión.", "error");
+      showToast(t("toast.exportCsvFailed"), "error");
     }
   } catch (error) {
     console.error("Error exportando CSV de la sesión:", error);
-    showToast("No se pudo exportar el CSV de la sesión.", "error");
+    showToast(t("toast.exportCsvFailed"), "error");
   }
 }
 window.handleSessionCsvExport = handleSessionCsvExport;

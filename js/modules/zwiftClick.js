@@ -5,6 +5,7 @@
 import { state, saveStateToLocalStorage } from "./state.js";
 import { showToast, showNotice } from "./toast.js";
 import { speak } from "./raceDirector.js";
+import { t } from "../core/i18n.js";
 
 // UUIDs
 const SERVICE_LEGACY = "00000001-19ca-4651-86e5-fa29dcdd09d1";
@@ -308,7 +309,7 @@ function scheduleUnlockHint(side) {
     // También por el pinganillo (prioridad: es un aviso puntual y hay que oírlo
     // aunque el director de carrera acabe de hablar).
     speak(
-      `Mando ${sideName} sin pulsaciones. Si no responde, abre Zwift una vez al día para desbloquear el Click.`,
+      t("voice.clickNoPulse", { side: sideName }),
       { priority: true },
     );
   }, UNLOCK_HINT_DELAY_MS);

@@ -129,7 +129,7 @@ function requestAccessToken(scopes, prompt = "") {
       finish(resolve, accessToken);
     };
     console.log(`[GoogleSync] Ejecutando tokenClient.requestAccessToken() con scopes: ${scopes}`);
-    showToast("Conectando con Google...", "info");
+    showToast(t("toast.googleConnecting"), "info");
     try {
       tokenClient.requestAccessToken(scopes ? { scopes, prompt } : { prompt });
       console.log("[GoogleSync] requestAccessToken ejecutado sin excepción");
@@ -147,7 +147,7 @@ function requestAccessToken(scopes, prompt = "") {
  */
 export async function requestDriveAccess() {
   if (!isGoogleConfigured()) {
-    showToast("Google Drive no está configurado (falta VITE_GOOGLE_CLIENT_ID).", "warning");
+    showToast(t("toast.googleDriveNotConfigured"), "warning");
     return false;
   }
   try {
@@ -385,15 +385,15 @@ export function disconnectGoogle(autoClose = true) {
   clearGoogleSession();
   clearTimers();
   updateStatusUI();
-  showToast("Desconectado de Google (los datos locales se mantienen).", "info");
+  showToast(t("toast.googleDisconnected"), "info");
 
   if (wasConnected) {
     try {
       const popup = window.open("https://accounts.google.com/Logout", "_blank");
       if (popup) {
-        showToast("Se abrió Google para cerrar sesión. Cierra esa pestaña cuando termines.", "info");
+        showToast(t("toast.googleOpenedForLogout"), "info");
       } else {
-        showToast("No se pudo abrir Google. Cierra la sesión manualmente en accounts.google.com", "warning");
+        showToast(t("toast.googleOpenFailed"), "warning");
       }
     } catch (e) {}
   }
@@ -724,7 +724,7 @@ export async function syncGoogleOnUserScreen(expectedEmail = null) {
     try {
       try {
         if (!isGoogleConfigured()) {
-          showToast("Google Drive no está configurado (falta VITE_GOOGLE_CLIENT_ID).", "warning");
+          showToast(t("toast.googleDriveNotConfigured"), "warning");
           finish();
           return;
         }
@@ -751,7 +751,7 @@ export async function syncGoogleOnUserScreen(expectedEmail = null) {
           const file = await findBackupFile();
           console.log("[GoogleSync] sync backup file:", file?.id, file?.name);
           if (file) {
-            showToast("Descargando backup de Google Drive...", "info");
+            showToast(t("toast.googleSyncing"), "info");
             const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`);
             const text = await res.text();
             let parsed;

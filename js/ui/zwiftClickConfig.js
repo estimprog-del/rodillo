@@ -1,6 +1,7 @@
 // js/ui/zwiftClickConfig.js - Configuración del mapeo de los mandos Zwift Click
 import { showModal, hideModal } from "../modules/ui.js";
 import { showToast } from "../modules/toast.js";
+import { t } from "../core/i18n.js";
 import {
   ZWIFT_CLICK_ACTIONS,
   ZWIFT_CLICK_BUTTONS_BY_SIDE,
@@ -148,7 +149,7 @@ export function initZwiftClickConfig() {
     else if (press === "long") mapping[side][button].long = select.value;
     saveZwiftClickMapping(mapping);
     renderMapping();
-    showToast("Mapeo guardado", "info", 800);
+    showToast(t("toast.mapeoSaved"), "info", 800);
   });
 
   for (const side of SIDES) {
@@ -166,7 +167,7 @@ export function initZwiftClickConfig() {
     ?.addEventListener("click", () => {
       restoreZwiftClickMapping();
       renderMapping();
-      showToast("Ambos mandos restaurados", "info", 1200);
+      showToast(t("toast.mandoRestored"), "info", 1200);
     });
 
   // Al pulsar un botón real se resalta su fila para identificarlo.

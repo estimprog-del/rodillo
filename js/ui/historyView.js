@@ -5,6 +5,7 @@
 import { state } from "../modules/state.js";
 import { sanitizeName } from "../utils/sanitize.js";
 import { showToast, showConfirm } from "../modules/toast.js";
+import { t } from "../core/i18n.js";
 import { calculateNormalizedPowerFromValues } from "../core/physics.js";
 import { promptResumeRoute } from "./modals.js";
 import { sliceRouteSegment } from "../core/routeLibrary.js";
@@ -49,14 +50,14 @@ export async function renameHistoryRoute(id) {
     if (newName === null) return;
     const routeName = sanitizeName(newName, 120);
     if (!routeName) {
-      showToast("El nombre de la ruta no puede estar vacío.", "warning");
+      showToast(t("toast.routeNameEmpty"), "warning");
       return;
     }
     await DbManager.updateSession({ ...session, routeName });
     await loadHistoryList();
   } catch (error) {
     console.error("Error renombrando la ruta histórica:", error);
-    showToast("No se pudo cambiar el nombre de la ruta.", "error");
+    showToast(t("toast.routeRenameFailed"), "error");
   }
 }
 
@@ -191,7 +192,7 @@ export async function repeatRouteFromHistory(id) {
   try {
     const session = await DbManager.getSessionById(id);
     if (!session || !Array.isArray(session.routePoints) || session.routePoints.length === 0) {
-      showToast("Esta sesión no contiene una copia reutilizable de la ruta.", "info");
+      showToast(t("toast.sessionNoReusableCopy"), "info");
       return;
     }
 
@@ -282,7 +283,7 @@ export async function repeatRouteFromHistory(id) {
     }
   } catch (error) {
     console.error("Error al repetir la ruta histórica:", error);
-    showToast("No se pudo cargar la ruta seleccionada.", "error");
+    showToast(t("toast.routeLoadFailed"), "error");
   }
 }
 
@@ -292,7 +293,7 @@ export async function openHistoricalSessionSummary(id, returnScreen = "history")
     const telemetry = await DbManager.getSensorDataForSession(id);
 
     if (!session) {
-      showToast("No se encontró la sesión seleccionada.", "error");
+      showToast(t("toast.sessionNotFound"), "error");
       return;
     }
 
@@ -413,7 +414,7 @@ export async function openHistoricalSessionSummary(id, returnScreen = "history")
     }
   } catch (e) {
     console.error("Error loading historical session summary:", e);
-    showToast("No se pudo abrir el resumen de la sesión.", "error");
+    showToast(t("toast.summaryOpenFailed"), "error");
   }
 }
 window.openHistoricalSessionSummary = openHistoricalSessionSummary;
@@ -440,14 +441,14 @@ export async function downloadSpecificHistoryGpx(id) {
     if (session && data.length > 0) {
       const uName = state.currentUser ? state.currentUser.name : "Usuario";
       if (!session.gpxPath) {
-        showToast("Las sesiones manuales no tienen una ruta GPS para exportar.", "info");
+        showToast(t("toast.exportManualNoRoute"), "info");
         return;
       }
       if (!GpxManager.exportSession(session, data, uName)) {
-        showToast("Esta sesión no contiene coordenadas GPS válidas para exportar.", "warning");
+        showToast(t("toast.exportNoValidRoute"), "warning");
       }
     } else {
-      showToast("Esta sesión no posee datos de telemetría exportables.", "warning");
+      showToast(t("toast.exportNoTelemetryData"), "warning");
     }
   } catch (e) {
     console.error(e);
@@ -459,13 +460,13 @@ export async function downloadSpecificHistoryCsv(id) {
     const session = await DbManager.getSessionById(id);
     const data = await DbManager.getSensorDataForSession(id);
     if (!session || data.length === 0) {
-      showToast("Esta sesión no posee datos de telemetría exportables.", "warning");
+      showToast(t("toast.exportNoTelemetryData"), "warning");
       return;
     }
 
     const userName = state.currentUser ? state.currentUser.name : "Usuario";
     if (!GpxManager.exportSessionCsv(session, data, userName)) {
-      showToast("No se pudo generar el archivo CSV de esta sesión.", "error");
+      showToast(t("toast.exportCsvFailed"), "error");
     }
   } catch (error) {
     console.error("Error exportando CSV histórico:", error);
@@ -479,17 +480,17 @@ export async function downloadSpecificHistoryFit(id) {
     const session = await DbManager.getSessionById(id);
     const data = await DbManager.getSensorDataForSession(id);
     if (!session || data.length === 0) {
-      showToast("Esta sesión no posee datos de telemetría exportables.", "warning");
+      showToast(t("toast.exportNoTelemetryData"), "warning");
       return;
     }
 
     const userName = state.currentUser ? state.currentUser.name : "Usuario";
     if (!GpxManager.exportSessionFit(session, data, userName)) {
-      showToast("No se pudo generar el archivo FIT de esta sesión.", "error");
+      showToast(t("toast.exportFitFailed"), "error");
     }
   } catch (error) {
     console.error("Error exportando FIT histórico:", error);
-    showToast("No se pudo exportar el FIT de esta sesión.", "error");
+    showToast(t("toast.exportFitFailed"), "error");
   }
 }
 window.downloadSpecificHistoryFit = downloadSpecificHistoryFit;
@@ -509,7 +510,7 @@ export async function checkPendingSessions() {
     ) {
       pending.endTime = Date.now();
       await DbManager.updateSession(pending);
-      showToast("Sesión recuperada con éxito.", "success");
+      showToast(t("toast.sessionRecovered"), "success");
     } else {
       await DbManager.deleteSession(pending.id);
       await DbManager.deleteDataForSession(pending.id);

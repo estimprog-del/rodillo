@@ -7,6 +7,7 @@
 import { getZoneFromPowerRatio, ZONE_COLORS } from './workoutLibrary.js';
 import { speak, isPinganilloActive } from '../modules/raceDirector.js';
 import { state } from '../modules/state.js';
+import { t } from '../core/i18n.js';
 
 let _activeWorkout = null;
 let _userFtp = 200;
@@ -146,8 +147,8 @@ function announceNewBlock(step, watts) {
   const ftp = _userFtp || 200;
   const isRecovery = watts < Math.max(50, Math.floor(ftp * 0.5));
   const text = isRecovery
-    ? 'Recuperación, baja ritmo.'
-    : 'Nuevo bloque: ' + durMin + ' min a ' + watts + ' W.';
+    ? t("voice.blockRecovery")
+    : t("voice.blockNew", { dur: durMin, watts });
   speak(text, { priority: true });
 }
 
@@ -194,7 +195,7 @@ function detectUpcomingRamp() {
   if (now - _lastRampWarnTime < 30000) return;
   _lastRampWarnTime = now;
   const pctInt = Math.round(ramp.pct);
-  speak(`Atención, en ${distM}m rampa del ${pctInt}%, prepara desarrollo.`, { priority: true });
+  speak(t("voice.rampAhead", { dist: distM, pct: pctInt }), { priority: true });
 }
 
 /**
@@ -214,7 +215,7 @@ function detectCoronado() {
     const qualifies = highDurationMin >= 10 || highDistanceKm >= 1;
     if (qualifies && now - _lastCoronadoTime > 30000) {
       _lastCoronadoTime = now;
-      speak('Has coronado, recupera piernas.', { priority: true });
+      speak(t("voice.crested"), { priority: true });
     }
     _highSlopeStart = 0;
   }

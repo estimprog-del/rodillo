@@ -4,6 +4,7 @@
 
 import { state } from '../modules/state.js';
 import { showToast, showConfirm } from '../modules/toast.js';
+import { t } from '../core/i18n.js';
 
 export { parseErg, parseWorkoutFile, parseZwo } from "./workoutParsers.js";
 
@@ -445,10 +446,10 @@ export function renderWorkoutLibrary(filter = 'all', onSelectWorkout, onDeleteWo
     btn.addEventListener('click', async (e) => {
       e.stopPropagation();
       const id = btn.getAttribute('data-delete-id');
-      const ok = await showConfirm('¿Estás seguro de que deseas eliminar este entrenamiento?', 'Eliminar', 'danger');
+      const ok = await showConfirm(t("toast.confirmDeleteWorkout"), "Eliminar", "danger");
       if (ok) {
         deleteUserWorkout(id);
-        showToast('Entrenamiento eliminado correctamente', 'info');
+        showToast(t("toast.workoutDeleted"), "info");
         renderWorkoutLibrary(filter, onSelectWorkout, onDeleteWorkout, onCopyWorkout, onEditWorkout, onExportWorkout);
       }
     });

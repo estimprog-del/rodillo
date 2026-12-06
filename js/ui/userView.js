@@ -243,7 +243,7 @@ export async function deleteProfileFromSelectScreen(id, name) {
       showToast(`Perfil ${name} eliminado.`, "info");
     } catch (e) {
       console.error("Error al eliminar perfil:", e);
-      showToast("Error al eliminar perfil.", "error");
+      showToast(t("toast.profileDeleteError"), "error");
     }
   }
 }
@@ -323,7 +323,7 @@ export async function handleAddUserSubmit(e) {
       selectUser(user);
     } catch (err) {
       console.error(err);
-      showToast("Error al crear perfil.", "error");
+      showToast(t("toast.profileCreateError"), "error");
     }
   }
 }
@@ -359,10 +359,10 @@ export async function handleEditUserSubmit(e) {
     state.currentUser = updatedUser;
     hideModal("edit-user");
     loadDashboardHeader();
-    showToast("Perfil actualizado correctamente.", "success");
+    showToast(t("toast.profileUpdated"), "success");
   } catch (err) {
     console.error(err);
-    showToast("Error al guardar ajustes.", "error");
+    showToast(t("toast.profileSaveError"), "error");
   }
 }
 
@@ -377,7 +377,7 @@ export async function handleImportUserSubmit() {
   try {
     const profile = JSON.parse(jsonStr);
     if (!profile.name || !profile.ftp) {
-      showToast("Formato de perfil no válido. Faltan campos obligatorios (name, ftp).", "warning");
+      showToast(t("toast.profileFormatInvalid"), "warning");
       return;
     }
     const newId = await DbManager.insertUser({
@@ -423,7 +423,7 @@ export async function handleDeleteProfile() {
       handleLogout();
     } catch (err) {
       console.error(err);
-      showToast("Error al eliminar perfil.", "error");
+      showToast(t("toast.profileDeleteError"), "error");
     }
   }
 }

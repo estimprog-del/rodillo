@@ -2,6 +2,7 @@
 import { state, saveStateToLocalStorage } from "../modules/state.js";
 import { setElText, setElDisplay, showModal, hideModal, isMobilePortrait, isPhoneLandscape } from "../modules/ui.js";
 import { showToast } from "../modules/toast.js";
+import { t } from "../core/i18n.js";
 import { positionMapNavigationControls } from "./mapEngine.js";
 
 let workoutHudResizeObserver = null;
@@ -144,7 +145,7 @@ export function saveFullscreenPreference(value) {
 
 export async function toggleFullscreen() {
   if (!document.fullscreenEnabled) {
-    showToast("El navegador no permite pantalla completa en este dispositivo.", "warning");
+    showToast(t("toast.fullscreenUnsupported"), "warning");
     return;
   }
 
@@ -169,7 +170,7 @@ export function closeFullscreenRecovery() {
 export async function reactivateFullscreen() {
   closeFullscreenRecovery();
   if (!document.fullscreenEnabled) {
-    showToast("El navegador no permite pantalla completa en este dispositivo.", "warning");
+    showToast(t("toast.fullscreenUnsupported"), "warning");
     return;
   }
   await document.documentElement.requestFullscreen();
