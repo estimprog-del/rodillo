@@ -628,22 +628,27 @@ document.addEventListener("DOMContentLoaded", async () => {
   initI18n();
   initLanguageSettings();
   initUserLanguageSelector();
-  // Actualizar textos del dashboard al cargar y al cambiar de idioma
+  // Actualizar textos de la UI al cargar y al cambiar de idioma
   const translateDashboard = () => {
-    const translations = {
-      modoRoute: t("modeTitleRoute"),
-      modoManual: t("modeTitleManual"),
-      modoErg: t("modeTitleErg"),
-      modoTraditional: t("modeTitleTraditional"),
+    const textTargets = {
+      "app-title": t("appTitle"),
+      "modo-route": t("modeTitleRoute"),
+      "modo-manual": t("modeTitleManual"),
+      "modo-erg": t("modeTitleErg"),
+      "modo-traditional": t("modeTitleTraditional"),
+      "dashboard-stats-heading": t("dashboardStatsHeading"),
+      "btn-dashboard-sensors": t("sensors"),
+      "btn-dashboard-settings": t("settingsBtn"),
+      "btn-open-help": t("infoBtn"),
+      "btn-open-info-start": t("infoBtn"),
+      "btn-show-add-user": t("addUser"),
+      "btn-show-import-user": t("importProfile"),
+      "btn-trigger-import-backup": t("restoreBackup"),
+      "btn-logout": t("logout"),
     };
-    const elements = {
-      modoRoute: document.getElementById("modo-route"),
-      modoManual: document.getElementById("modo-manual"),
-      modoErg: document.getElementById("modo-erg"),
-      modoTraditional: document.getElementById("modo-traditional"),
-    };
-    for (const [id, el] of Object.entries(elements)) {
-      if (el) el.textContent = translations[id];
+    for (const [id, text] of Object.entries(textTargets)) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
     }
   };
   // Aplicar inmediatamente y suscribirse a cambios de idioma

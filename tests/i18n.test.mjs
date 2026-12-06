@@ -84,3 +84,15 @@ test("t devuelve las claves en portugués para el nuevo idioma soportado", () =>
   assert.equal(t("hud.pending"), "Pendente");
   assert.equal(t("toast.workoutLoaded", { name: "Templo del Ciclismo" }), "Treino carregado: Templo del Ciclismo");
 });
+
+test("las claves de los títulos de modo existen en los 4 idiomas", () => {
+  setLanguage("es");
+  assert.equal(t("modeTitleRoute"), "NUEVA SESIÓN");
+  setLanguage("en");
+  assert.equal(t("modeTitleRoute"), "NEW SESSION");
+  setLanguage("fr");
+  assert.equal(t("modeTitleRoute"), "NOUVELLE SÉANCE");
+  setLanguage("pt");
+  assert.equal(t("modeTitleRoute"), "NOVA SESSÃO");
+  setLanguage("es");
+});

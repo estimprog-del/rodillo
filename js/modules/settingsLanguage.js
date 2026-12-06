@@ -33,9 +33,10 @@ export function initUserLanguageSelector() {
     }
     select.value = getLanguage();
   };
+  const unsubscribe = subscribeLanguageChange(sync);
   select.addEventListener("change", (e) => setLanguage(e.target.value));
   sync();
-  return () => {};
+  return unsubscribe;
 }
 
 export function initLanguageSettings() {
