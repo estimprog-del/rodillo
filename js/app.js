@@ -695,6 +695,54 @@ document.addEventListener("DOMContentLoaded", async () => {
       const el = document.getElementById(id);
       if (el) el.textContent = text;
     }
+    // Modales de perfil: labels por atributo "for" (se repiten en varios modales)
+    const profileFields = {
+      "new-user-name": t("fieldName"),
+      "edit-user-name": t("fieldName"),
+      "new-user-weight": t("fieldWeight"),
+      "edit-user-weight": t("fieldWeight"),
+      "new-user-ftp": t("fieldFtpLong"),
+      "edit-user-ftp": t("fieldFtp"),
+      "new-user-maxhr": t("fieldMaxHr"),
+      "edit-user-maxhr": t("fieldMaxHr"),
+      "new-user-age": t("fieldAge"),
+      "edit-user-age": t("fieldAge"),
+      "new-user-height": t("fieldHeight"),
+      "edit-user-height": t("fieldHeight"),
+      "import-json-data": t("importJsonLabel"),
+    };
+    for (const [forAttr, text] of Object.entries(profileFields)) {
+      const label = document.querySelector(`label[for="${forAttr}"]`);
+      if (label) label.textContent = text;
+    }
+    const profileButtons = {
+      "new-user-avatar-remove": t("removeBtn"),
+      "edit-user-avatar-remove": t("removePhotoBtn"),
+      "btn-submit-import-user": t("importProfile"),
+      "btn-link-google-profile": t("linkGoogle"),
+      "btn-unlink-google-profile": t("unlinkGoogle"),
+      "btn-delete-profile": t("deleteBtn"),
+      "btn-export-profile": t("exportBtn"),
+    };
+    for (const [id, text] of Object.entries(profileButtons)) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+    const profileTitles = [
+      ["#modal-add-user h3", t("createCyclistProfile")],
+      ["#modal-import-user h3", t("importCyclistProfile")],
+      ["#modal-edit-user h3", t("profileSettings")],
+      ["#modal-add-user .avatar-btn-upload", t("chooseAvatar")],
+      ["#modal-edit-user .avatar-btn-upload", t("changeAvatar")],
+      ["#modal-add-user .avatar-help-text", t("avatarHelp")],
+      ["#modal-edit-user .avatar-help-text", t("avatarHelp")],
+      ["#form-add-user button[type='submit']", t("createProfileBtn")],
+      ["#form-edit-user button[type='submit']", t("saveBtn")],
+    ];
+    for (const [selector, text] of profileTitles) {
+      const el = document.querySelector(selector);
+      if (el) el.textContent = text;
+    }
     // El botón de pantalla completa tiene texto dinámico según el estado
     updateFullscreenButton();
   };
