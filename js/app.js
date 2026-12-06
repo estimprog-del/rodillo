@@ -912,16 +912,36 @@ document.addEventListener("DOMContentLoaded", async () => {
         ["Inicia la sesión y mantén la pestaña abierta", "helpStep6"],
         ["Al terminar, revisa el resumen", "helpStep7"],
         ["Consejo:", "helpStartTip"],
+        ["Sensores compatibles", "helpSensorCompat"],
+        ["Sensor", "helpSensorColSensor"],
+        ["Estándar", "helpSensorColStd"],
+        ["Qué aporta", "helpSensorColWhat"],
+        ["Rodillo controlable", "sensorTrainer"],
+        ["Pulsómetro", "sensorHrm"],
+        ["Potenciómetro", "sensorPower"],
+        ["Velocidad / cadencia", "sensorCsc"],
+        ["Resistencia, potencia, cadencia y velocidad", "helpSensorTrainerWhat"],
+        ["Pulso en tiempo real", "helpSensorHrmWhat"],
+        ["Potencia y cadencia", "helpSensorPowerWhat"],
+        ["Velocidad y cadencia", "helpSensorCscWhat"],
+        ["Consejos de conexión", "helpSensorTips"],
+        ["Conecta los sensores de uno en uno", "helpSensorTip1"],
+        ["Acepta los permisos del navegador", "helpSensorTip2"],
+        ["Despierta el sensor", "helpSensorTip3"],
+        ["Cierra Zwift u otras apps", "helpSensorTip4"],
+        ["El contorno naranja de un indicador", "helpSensorTip5"],
+        ["En Bluefy/WebBLE se muestran todos", "helpSensorTip6"],
+        ["Si el rodillo no aparece:", "helpRollerNotFound"],
       ];
       const candidates = [
-        ...helpRoot.querySelectorAll("h2, h3, h4, h5, summary, p, li, .help-callout"),
+        ...helpRoot.querySelectorAll("h2, h3, h4, h5, summary, p, li, td, th, .help-callout"),
       ];
+      const normalize = (node) => (node.textContent || "").replace(/\s+/g, " ").trim();
       for (const [source, key] of helpTargets) {
-        const el = candidates.find(
-          (node) =>
-            node.dataset.i18nKey === key ||
-            (node.textContent || "").replace(/\s+/g, " ").trim().startsWith(source)
-        );
+        const el =
+          candidates.find((node) => node.dataset.i18nKey === key) ||
+          candidates.find((node) => normalize(node) === source) ||
+          candidates.find((node) => normalize(node).startsWith(source));
         if (el) {
           el.dataset.i18nKey = key;
           el.textContent = t(key);
