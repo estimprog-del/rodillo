@@ -749,6 +749,43 @@ document.addEventListener("DOMContentLoaded", async () => {
       const el = document.querySelector(selector);
       if (el) el.textContent = text;
     }
+    // Editor de entrenamientos (labels que envuelven inputs: se cambia solo el nodo de texto)
+    const setWrappingLabel = (inputId, text) => {
+      const input = document.getElementById(inputId);
+      const label = input?.closest("label");
+      if (label && label.childNodes[0]) label.childNodes[0].nodeValue = text + " ";
+    };
+    setWrappingLabel("workout-editor-name", t("fieldName"));
+    setWrappingLabel("workout-editor-description", t("fieldDescription"));
+    setWrappingLabel("workout-editor-unit", t("powerUnitLabel"));
+    const placeholderTargets = {
+      "workout-editor-name": t("weNamePlaceholder"),
+      "workout-editor-description": t("weDescPlaceholder"),
+    };
+    for (const [id, placeholder] of Object.entries(placeholderTargets)) {
+      const el = document.getElementById(id);
+      if (el) el.placeholder = placeholder;
+    }
+    const editorSelectors = [
+      ["btn-add-workout-step", t("addBlockBtn")],
+      ["btn-add-workout-repeat", t("addRepeatBtn")],
+      ["btn-cancel-workout-editor", t("cancelBtn")],
+      ["btn-save-created-workout", t("saveWorkoutBtn")],
+    ];
+    for (const [id, text] of editorSelectors) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+    const editorQueries = [
+      ["#workout-editor h4", t("weBlocks")],
+      ["#workout-editor .workout-editor-header p", t("weSubtitle")],
+      ["#workout-editor .workout-editor-preview-heading strong", t("weProfile")],
+      ["#workout-editor-unit option[value='watts']", t("wattsOption")],
+    ];
+    for (const [selector, text] of editorQueries) {
+      const el = document.querySelector(selector);
+      if (el) el.textContent = text;
+    }
     // Tarjetas de métricas del resumen (mismo orden que en el HTML)
     const summaryTitles = [
       t("sumActivityTime"),

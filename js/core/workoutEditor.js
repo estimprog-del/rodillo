@@ -1,5 +1,6 @@
 import { state, saveStateToLocalStorage } from "../modules/state.js";
 import { showToast } from "../modules/toast.js";
+import { t } from "./i18n.js";
 import {
   parseWorkoutFile,
   saveUserWorkout,
@@ -192,8 +193,8 @@ export function createWorkoutEditorController({ refreshLibrary }) {
       Number(step.powerEnd ?? step.powerStart) <= 3
     ) ?? true;
     document.getElementById("workout-editor-title").textContent = isEditing
-      ? "Editar entrenamiento"
-      : mode === "copy" ? "Crear copia de entrenamiento" : "Crear entrenamiento";
+      ? t("weEditTitle")
+      : mode === "copy" ? t("weCopyTitle") : t("weTitle");
     document.getElementById("btn-save-created-workout").textContent = isEditing
       ? "Guardar cambios"
       : mode === "copy" ? "Guardar copia" : "Guardar entrenamiento";
