@@ -690,6 +690,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       "btn-backup-history": t("backupHistoryBtn"),
       "btn-backup-csv": t("backupCsvBtn"),
       "btn-backup-session": t("backupSessionBtn"),
+      "summary-heading": t("summaryHeading"),
+      "summary-intro": t("summaryIntro"),
+      "summary-zones-heading": t("summaryZonesHeading"),
+      "btn-export-gpx": t("exportGpx"),
+      "btn-export-csv": t("exportCsv"),
+      "btn-export-fit": t("exportFit"),
     };
     for (const [id, text] of Object.entries(textTargets)) {
       const el = document.getElementById(id);
@@ -743,6 +749,24 @@ document.addEventListener("DOMContentLoaded", async () => {
       const el = document.querySelector(selector);
       if (el) el.textContent = text;
     }
+    // Tarjetas de métricas del resumen (mismo orden que en el HTML)
+    const summaryTitles = [
+      t("sumActivityTime"),
+      t("sumTotalTime"),
+      t("sumDistance"),
+      t("sumNP"),
+      t("sumTss"),
+      t("sumIF"),
+      t("sumCalories"),
+      t("sumWork"),
+      t("sumPowerAvgMax"),
+      t("sumErgAdherence"),
+      t("sumSpeedAvgMax"),
+      t("sumHrAvgMax"),
+    ];
+    document.querySelectorAll("#screen-summary .summary-num-title").forEach((el, i) => {
+      if (summaryTitles[i]) el.textContent = summaryTitles[i];
+    });
     // El botón de pantalla completa tiene texto dinámico según el estado
     updateFullscreenButton();
   };

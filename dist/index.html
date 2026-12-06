@@ -52,7 +52,7 @@
             src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="
             crossorigin="anonymous"
         ></script>
-      <script type="module" crossorigin src="/rodillo/assets/index-CLfiqpHM.js"></script>
+      <script type="module" crossorigin src="/rodillo/assets/index-Cen6obpz.js"></script>
       <link rel="stylesheet" crossorigin href="/rodillo/assets/index-DXN0eBv7.css">
     </head>
     <body>
@@ -2536,12 +2536,12 @@
         <!-- 5. SCREEN: SUMMARY CARD -->
         <div id="screen-summary" class="screen">
             <div class="page-heading-row">
-                <h2>¡Entrenamiento Completado!</h2>
+                <h2 id="summary-heading">¡Entrenamiento Completado!</h2>
                 <button class="btn btn-dark page-heading-back" id="btn-summary-close">
                     ← Volver
                 </button>
             </div>
-            <p style="color: var(--text-secondary); margin-bottom: 24px">
+            <p id="summary-intro" style="color: var(--text-secondary); margin-bottom: 24px">
                 Gran trabajo. Aquí tienes el resumen y las analíticas de tu
                 sesión.
             </p>
@@ -2652,6 +2652,7 @@
                 <!-- Power zones charts -->
                 <div class="glass-card summary-charts">
                     <h3
+                        id="summary-zones-heading"
                         style="
                             font-size: 16px;
                             margin-bottom: 8px;
