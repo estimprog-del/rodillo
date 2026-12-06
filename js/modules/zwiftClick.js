@@ -847,7 +847,7 @@ async function connect(side, knownDevice = null) {
       } else if (msg.type === "buttons" && msg.mask !== null && identificationInProgress) {
         // Modo identificación: detectar qué botones se pulsaron para clasificar el mando.
         const pressed = maskToPressed(msg.mask);
-        let detectedSide: "LEFT" | "RIGHT" | null = null;
+        let detectedSide = null;
         for (const btn of pressed) {
           // Botones del mando izquierdo: UP, DOWN, LEFT, RIGHT, MINUS
           if (["UP", "DOWN", "LEFT", "RIGHT", "MINUS"].includes(btn)) {
