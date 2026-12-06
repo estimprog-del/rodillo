@@ -904,6 +904,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         ["Internet solo para mapas", "helpReq3"],
         ["No hace falta cuenta", "helpReq4"],
         ["Puedes instalarla como app", "helpReq5"],
+        ["Abre la app con HTTPS", "helpStep1"],
+        ["Crea o selecciona un perfil", "helpStep2"],
+        ["Entra en Sensores", "helpStep3"],
+        ["Elige un modo de entrenamiento", "helpStep4"],
+        ["Ajusta cuenta atrás", "helpStep5"],
+        ["Inicia la sesión y mantén la pestaña abierta", "helpStep6"],
+        ["Al terminar, revisa el resumen", "helpStep7"],
+        ["Consejo:", "helpStartTip"],
       ];
       const candidates = [
         ...helpRoot.querySelectorAll("h2, h3, h4, h5, summary, p, li, .help-callout"),
