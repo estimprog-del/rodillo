@@ -824,6 +824,28 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.querySelectorAll("#ble-diagnostics dt").forEach((el, i) => {
       if (diagTerms[i]) el.textContent = diagTerms[i];
     });
+    // Modal de configuración del Zwift Click
+    const zwiftQueries = [
+      ["#modal-zwift-click h3", t("zwiftModalTitle")],
+      ["#modal-zwift-click .modal-header p", t("zwiftModalDesc")],
+      ["#btn-close-zwift-click", t("closeBtn")],
+      ["#modal-zwift-click .zwift-click-tab[data-side='LEFT']", t("leftTab")],
+      ["#modal-zwift-click .zwift-click-tab[data-side='RIGHT']", t("rightTab")],
+      ["#modal-zwift-click .zwift-click-panel[data-side='LEFT'] .zwift-click-title", t("leftRemoteTitle")],
+      ["#modal-zwift-click .zwift-click-panel[data-side='RIGHT'] .zwift-click-title", t("rightRemoteTitle")],
+      ["#btn-zwift-restore-LEFT", t("restoreThisRemote")],
+      ["#btn-zwift-restore-RIGHT", t("restoreThisRemote")],
+      ["#btn-zwift-restore-all", t("restoreBothRemotes")],
+      ["#modal-zwift-click .modal-footer span", t("zwiftFooterHint")],
+    ];
+    for (const [selector, text] of zwiftQueries) {
+      const el = document.querySelector(selector);
+      if (el) el.textContent = text;
+    }
+    const pressLabels = [t("shortPress"), t("longPress"), t("shortPress"), t("longPress")];
+    document.querySelectorAll("#modal-zwift-click .zwift-click-press-label").forEach((el, i) => {
+      if (pressLabels[i]) el.textContent = pressLabels[i];
+    });
     // Tarjetas de métricas del resumen (mismo orden que en el HTML)
     const summaryTitles = [
       t("sumActivityTime"),
