@@ -422,11 +422,36 @@ function callWindow(name, ...args) {
 const ACTION_HANDLERS = {
   none: () => {},
 
-  // El indicador de marcha ya da feedback visual: sin toast para no saturar.
-  gear_up: () => callWindow("changeVirtualGear", 1),
-  gear_down: () => callWindow("changeVirtualGear", -1),
-  gear_up_continuous: () => callWindow("changeVirtualGear", 1),
-  gear_down_continuous: () => callWindow("changeVirtualGear", -1),
+  // El indicador de marcha ya da feedback visual en sesión; fuera de sesión
+  // mostramos toast porque el HUD no está visible (p. ej. probando en Sensores).
+  gear_up: ({ silent } = {}) => {
+    const before = state.virtualGear;
+    callWindow("changeVirtualGear", 1);
+    if (!silent && !state.isSessionActive && state.virtualGear !== before) {
+      showToast(`Marcha ${state.virtualGear}`, "info", 800);
+    }
+  },
+  gear_down: ({ silent } = {}) => {
+    const before = state.virtualGear;
+    callWindow("changeVirtualGear", -1);
+    if (!silent && !state.isSessionActive && state.virtualGear !== before) {
+      showToast(`Marcha ${state.virtualGear}`, "info", 800);
+    }
+  },
+  gear_up_continuous: ({ silent } = {}) => {
+    const before = state.virtualGear;
+    callWindow("changeVirtualGear", 1);
+    if (!silent && !state.isSessionActive && state.virtualGear !== before) {
+      showToast(`Marcha ${state.virtualGear}`, "info", 800);
+    }
+  },
+  gear_down_continuous: ({ silent } = {}) => {
+    const before = state.virtualGear;
+    callWindow("changeVirtualGear", -1);
+    if (!silent && !state.isSessionActive && state.virtualGear !== before) {
+      showToast(`Marcha ${state.virtualGear}`, "info", 800);
+    }
+  },
 
   pause: () => {
     callWindow("togglePause");
