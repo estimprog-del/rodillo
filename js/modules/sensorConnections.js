@@ -230,11 +230,16 @@ export function createSensorConnectionsController() {
       "ble-diag-api",
       navigator.bluetooth ? "Disponible" : "No disponible",
     );
+    const zw = (typeof zwiftClickConnections !== "undefined" && zwiftClickConnections)
+      ? zwiftClickConnections : null;
+    const zwText = zw
+      ? `CLICK_L: ${zw.LEFT?.status || "DESCONECTADO"}${zw.LEFT?.device?.name ? ` (${zw.LEFT.device.name})` : ""} · CLICK_R: ${zw.RIGHT?.status || "DESCONECTADO"}${zw.RIGHT?.device?.name ? ` (${zw.RIGHT.device.name})` : ""}`
+      : "CLICK_L: ? · CLICK_R: ?";
     setText(
       "ble-diag-sensors",
       Object.keys(connections)
         .map((type) => `${type}: ${connections[type].status}`)
-        .join(" · "),
+        .join(" · ") + " · " + zwText,
     );
     setText(
       "ble-diag-last-error",
@@ -273,6 +278,14 @@ export function createSensorConnectionsController() {
         return `  ${type}: ${conn.status}${conn.name ? ` (${conn.name})` : ""}`;
       })
       .join("\n");
+    const zw = (typeof zwiftClickConnections !== "undefined" && zwiftClickConnections)
+      ? zwiftClickConnections : null;
+    const zwSensors = zw
+      ? [
+          `  CLICK_L: ${zw.LEFT?.status || "DESCONECTADO"}${zw.LEFT?.device?.name ? ` (${zw.LEFT.device.name})` : ""}${zw.LEFT?.device?.id ? ` [id:${zw.LEFT.device.id.slice(0, 8)}]` : ""}`,
+          `  CLICK_R: ${zw.RIGHT?.status || "DESCONECTADO"}${zw.RIGHT?.device?.name ? ` (${zw.RIGHT.device.name})` : ""}${zw.RIGHT?.device?.id ? ` [id:${zw.RIGHT.device.id.slice(0, 8)}]` : ""}`,
+        ].join("\n")
+      : "  CLICK_L: ?\n  CLICK_R: ?";
     const errorText = lastBleError
       ? `${lastBleError.name}: ${lastBleError.message} (${lastBleError.at.toLocaleString("es-ES")})`
       : "Sin errores";
@@ -283,9 +296,11 @@ export function createSensorConnectionsController() {
       `User-Agent: ${navigator.userAgent}`,
       `Conexión segura: ${window.isSecureContext ? "Sí" : "No"}`,
       `Web Bluetooth: ${navigator.bluetooth ? "Disponible" : "No disponible"}`,
+      `getDevices(): ${navigator.bluetooth?.getDevices ? "Disponible" : "No disponible"}`,
       `Mostrar todos los dispositivos: ${bleManager().shouldShowAllBleDevices?.() ? "Sí" : "No"}`,
       "Sensores:",
       sensors,
+      zwSensors,
       `Último error: ${errorText}`,
     ].join("\n");
   }
