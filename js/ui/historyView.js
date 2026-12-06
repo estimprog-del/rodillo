@@ -46,7 +46,7 @@ export async function renameHistoryRoute(id) {
     const session = await DbManager.getSessionById(id);
     if (!session || !session.gpxPath) return;
     const currentName = session.routeName || session.gpxPath;
-    const newName = prompt("Nombre de la ruta:", currentName);
+    const newName = prompt(t("routeNamePrompt"), currentName);
     if (newName === null) return;
     const routeName = sanitizeName(newName, 120);
     if (!routeName) {
@@ -97,9 +97,9 @@ export async function loadHistoryList() {
             .substr(11, 8)
         : totalDuration;
 
-      const modeText = s.gpxPath ? "Ruta" : "Manual";
+      const modeText = s.gpxPath ? t("modeRouteLabel") : t("modeManualLabel");
       const modeClass = s.gpxPath ? "route" : "manual";
-      const routeName = s.routeName || s.gpxPath || "Ruta";
+      const routeName = s.routeName || s.gpxPath || t("modeRouteLabel");
 
       const card = document.createElement("div");
       card.className = "glass-card history-item";
@@ -107,30 +107,30 @@ export async function loadHistoryList() {
       card.innerHTML = `
         <div class="history-date-box">
           <span class="history-date">${date}</span>
-          <span class="history-type ${modeClass}">Modo: ${modeText} <span class="history-route-name" id="history-route-name-${escapeHtml(s.id)}"></span></span>
+          <span class="history-type ${modeClass}">${t("modeLabel", { mode: modeText })} <span class="history-route-name" id="history-route-name-${escapeHtml(s.id)}"></span></span>
         </div>
 
         <div class="history-stats-row">
           <div class="history-stat-unit">
-            <span class="history-stat-label">Distancia</span>
+            <span class="history-stat-label">${t("statDistance")}</span>
             <span class="history-stat-value">${(Number(s.totalDistance) || 0).toFixed(2)} km</span>
           </div>
           <div class="history-stat-unit">
-            <span class="history-stat-label">Actividad</span>
+            <span class="history-stat-label">${t("statActivity")}</span>
             <span class="history-stat-value">${activeDuration}</span>
           </div>
           <div class="history-stat-unit">
-            <span class="history-stat-label">Total sesión</span>
+            <span class="history-stat-label">${t("statTotalSession")}</span>
             <span class="history-stat-value">${totalDuration}</span>
           </div>
           <div class="history-stat-unit">
-            <span class="history-stat-label">Pot. Media</span>
+            <span class="history-stat-label">${t("statAvgPower")}</span>
             <span class="history-stat-value">${s.averagePower || 0} W</span>
           </div>
           ${Array.isArray(s.routePoints) && s.routePoints.length > 0
-            ? `<button class="btn btn-primary history-repeat-route" id="btn-repeat-${escapeHtml(s.id)}">Repetir ruta</button>`
+            ? `<button class="btn btn-primary history-repeat-route" id="btn-repeat-${escapeHtml(s.id)}">${t("repeatRoute")}</button>`
             : ""}
-          ${s.gpxPath ? `<button class="btn btn-dark history-rename-route" id="btn-rename-${escapeHtml(s.id)}">Renombrar</button>` : ""}
+          ${s.gpxPath ? `<button class="btn btn-dark history-rename-route" id="btn-rename-${escapeHtml(s.id)}">${t("renameBtn")}</button>` : ""}
           <button class="btn btn-secondary" id="btn-export-csv-${escapeHtml(s.id)}">CSV</button>
           <button class="btn btn-primary" style="padding: 6px 12px; font-size: 11px; border-radius: 8px; background: #6366f1;" id="btn-export-fit-${escapeHtml(s.id)}">FIT</button>
           <button class="btn btn-danger" style="padding: 6px 12px; font-size: 11px; border-radius: 8px;" id="btn-del-${escapeHtml(s.id)}">❌</button>
@@ -256,7 +256,7 @@ export async function repeatRouteFromHistory(id) {
         state.currentRouteIndex = 0;
         state.routeSegmentOffsetKm = segment.startKm;
         state.routeOriginalTotalKm = segment.originalTotalKm;
-        showToast(`Continuando ruta desde el Km ${segment.startKm.toFixed(1)} (${segment.segmentDistance.toFixed(1)} km restantes)`, "success");
+        showToast(t("continueRouteFromKm", { km: segment.startKm.toFixed(1), remaining: segment.segmentDistance.toFixed(1) }), "success");
       } else {
         state.routePoints = points;
         state.routeElevations = elevations;
@@ -376,7 +376,7 @@ export async function openHistoricalSessionSummary(id, returnScreen = "history")
     state.summaryReturnScreen = returnScreen;
 
     if (typeof _setSessionSaveStatus === "function") {
-      _setSessionSaveStatus("Sesión guardada correctamente", "var(--accent-green)");
+      _setSessionSaveStatus(t("sessionSavedOk"), "var(--accent-green)");
     }
 
     if (typeof _renderSummaryMetrics === "function") {
@@ -421,7 +421,7 @@ window.openHistoricalSessionSummary = openHistoricalSessionSummary;
 
 export async function deleteHistorySession(id) {
   const confirmDel = await showConfirm(
-    "¿Quieres eliminar permanentemente esta sesión de tu historial?",
+    t("confirmDeleteSession"),
   );
   if (confirmDel) {
     try {
@@ -503,8 +503,8 @@ export async function checkPendingSessions() {
   if (pending) {
     if (
       await showConfirm(
-        "Parece que tienes una sesión de entrenamiento incompleta. ¿Quieres recuperarla y guardarla?",
-        "Recuperar sesión",
+        t("recoverSessionPrompt"),
+        t("recoverSessionBtn"),
         "primary"
       )
     ) {
