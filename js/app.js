@@ -846,6 +846,33 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.querySelectorAll("#modal-zwift-click .zwift-click-press-label").forEach((el, i) => {
       if (pressLabels[i]) el.textContent = pressLabels[i];
     });
+    // Ayuda: headings y summaries con clave i18n estable en data-i18n-key
+    const helpRoot = document.getElementById("screen-help");
+    if (helpRoot) {
+      const helpTargets = [
+        ["Comprueba tu navegador", "helpCheckBrowser"],
+        ["✅ Qué es y qué necesitas", "helpWhatIs"],
+        ["🚀 Primeros pasos", "helpGettingStarted"],
+        ["📡 Sensores y mandos", "helpSensors"],
+        ["🚴 Modos y marchas", "helpModes"],
+        ["🎧 Durante la sesión", "helpDuringSession"],
+        ["💾 Datos, historial y copias", "helpData"],
+        ["🛠️ Si algo no funciona", "helpTroubleshooting"],
+        ["✨ Novedades de esta versión", "helpChangelog"],
+      ];
+      const candidates = [...helpRoot.querySelectorAll("h2, h3, h4, h5, summary")];
+      for (const [source, key] of helpTargets) {
+        const el = candidates.find(
+          (node) =>
+            node.dataset.i18nKey === key ||
+            (node.textContent || "").trim().startsWith(source)
+        );
+        if (el) {
+          el.dataset.i18nKey = key;
+          el.textContent = t(key);
+        }
+      }
+    }
     // Tarjetas de métricas del resumen (mismo orden que en el HTML)
     const summaryTitles = [
       t("sumActivityTime"),
