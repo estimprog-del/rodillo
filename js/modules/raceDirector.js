@@ -49,10 +49,16 @@ function getVoice() {
     const forced = voices.find((v) => v.name === _forcedVoiceName);
     if (forced) return forced;
   }
-  // Elige la voz según el idioma de la app (es -> es-ES, en -> en-US, fr -> fr-FR, etc.)
+  // Elige la voz según el idioma de la app (es -> es-ES, en -> en-US, fr -> fr-FR, pt -> pt-PT, etc.)
   const lang = getLanguage();
   const wanted =
-    lang === "en" ? ["en-US", "en-GB", "en"] : lang === "fr" ? ["fr-FR", "fr"] : ["es-ES", "es"];
+    lang === "en"
+      ? ["en-US", "en-GB", "en"]
+      : lang === "fr"
+        ? ["fr-FR", "fr"]
+        : lang === "pt"
+          ? ["pt-PT", "pt-BR", "pt"]
+          : ["es-ES", "es"];
   const voice =
     voices.find((v) => wanted.some((l) => (v.lang || "").toLowerCase().startsWith(l))) ||
     voices.find((v) => (v.lang || "").toLowerCase().startsWith(lang || "")) ||
@@ -62,12 +68,19 @@ function getVoice() {
 
 /**
  * Selecciona la mejor voz disponible para el idioma indicado
- * (es -> español, en -> inglés). Se usa al cambiar el idioma de la app.
+ * (es -> español, en -> inglés, fr -> francés, pt -> portugués).
+ * Se usa al cambiar el idioma de la app.
  */
 export function setVoiceForLanguage(lang) {
   const voices = getAllVoices();
   const wanted =
-    lang === "en" ? ["en-US", "en-GB", "en"] : lang === "fr" ? ["fr-FR", "fr"] : ["es-ES", "es"];
+    lang === "en"
+      ? ["en-US", "en-GB", "en"]
+      : lang === "fr"
+        ? ["fr-FR", "fr"]
+        : lang === "pt"
+          ? ["pt-PT", "pt-BR", "pt"]
+          : ["es-ES", "es"];
   const voice =
     voices.find((v) => wanted.some((l) => (v.lang || "").toLowerCase().startsWith(l))) ||
     voices[0] ||
@@ -96,7 +109,7 @@ function speakInternal(text, priority) {
 
   const utterance = new SpeechSynthesisUtterance(text);
   const voice = getVoice();
-  const fallbackLang = getLanguage() === "en" ? "en-US" : "es-ES";
+  const fallbackLang = getLanguage() === "en" ? "en-US" : getLanguage() === "fr" ? "fr-FR" : getLanguage() === "pt" ? "pt-PT" : "es-ES";
   if (voice) {
     utterance.voice = voice;
     utterance.lang = voice.lang || fallbackLang;

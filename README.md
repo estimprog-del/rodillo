@@ -25,7 +25,7 @@ En desarrollo, el servidor local de Vite expone `/api/ably-rooms` y `/api/ably-a
 
 ## Internacionalización (i18n)
 
-La app incluye soporte multilingüe con **español (es, default), inglés (en) y francés (fr)**.
+La app incluye soporte multilingüe con **español (es, default), inglés (en), francés (fr) y portugués (pt)**.
 
 - Motor: `js/core/i18n.js` (idiomas, fallback, interpolación `{{param}}`).
 - Diccionarios: `js/core/locales/es.js`, `en.js`, `fr.js`.

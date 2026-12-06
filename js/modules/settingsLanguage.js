@@ -15,7 +15,7 @@ import {
 import * as raceDirector from "./raceDirector.js";
 import * as settingsAudio from "./settingsAudio.js";
 
-const LANGUAGE_LABELS = { es: "Español", en: "English", fr: "Français" };
+const LANGUAGE_LABELS = { es: "Español", en: "English", fr: "Français", pt: "Português" };
 
 export function initLanguageSettings() {
   const select = document.getElementById("setting-language");

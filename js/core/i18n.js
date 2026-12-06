@@ -1,6 +1,6 @@
 /**
  * i18n.js - Motor de internacionalización para RodilloInt (Multiidioma)
- *   - Idiomas soportados: "es" (default) y "en".
+ *   - Idiomas soportados: "es" (default), "en", "fr" y "pt".
  *   - Persistencia de la preferencia en localStorage (clave: "rodilloint_language").
  *   - Flujo de inicialización: almacenado -> detectado (navigator.language) -> default.
  *   - Fallback: clave actual -> diccionario default ("es") -> la propia clave.
@@ -12,12 +12,13 @@
 import es from "./locales/es.js";
 import en from "./locales/en.js";
 import fr from "./locales/fr.js";
+import pt from "./locales/pt.js";
 
-export const SUPPORTED_LANGUAGES = ["es", "en", "fr"];
+export const SUPPORTED_LANGUAGES = ["es", "en", "fr", "pt"];
 export const DEFAULT_LANGUAGE = "es";
 const STORAGE_KEY = "rodilloint_language";
 
-const RESOURCES = { es, en, fr };
+const RESOURCES = { es, en, fr, pt };
 
 let currentLanguage = DEFAULT_LANGUAGE;
 const listeners = new Set();

@@ -13,8 +13,8 @@ import {
   t,
 } from "../js/core/i18n.js";
 
-test("los idiomas soportados iniciales son español, inglés y francés, con español como default", () => {
-  assert.deepEqual([...SUPPORTED_LANGUAGES].sort(), ["en", "es", "fr"]);
+test("los idiomas soportados iniciales son español, inglés, francés y portugués, con español como default", () => {
+  assert.deepEqual([...SUPPORTED_LANGUAGES].sort(), ["en", "es", "fr", "pt"]);
   assert.equal(DEFAULT_LANGUAGE, "es");
 });
 
@@ -59,6 +59,7 @@ test("isSupportedLanguage valida idiomas base soportados", () => {
   assert.equal(isSupportedLanguage("es-ES"), true);
   assert.equal(isSupportedLanguage("en"), true);
   assert.equal(isSupportedLanguage("fr"), true);
+  assert.equal(isSupportedLanguage("pt"), true);
   assert.equal(isSupportedLanguage("de"), false);
 });
 
@@ -75,4 +76,11 @@ test("t devuelve las claves en francés para el nuevo idioma soportado", () => {
   assert.equal(t("hud.powerTarget"), "Puissance cible");
   assert.equal(t("hud.pending"), "Repos");
   assert.equal(t("toast.workoutLoaded", { name: "Templo del Ciclismo" }), "Entraînement chargé : Templo del Ciclismo");
+});
+
+test("t devuelve las claves en portugués para el nuevo idioma soportado", () => {
+  setLanguage("pt");
+  assert.equal(t("hud.powerTarget"), "Potência Alvo");
+  assert.equal(t("hud.pending"), "Pendente");
+  assert.equal(t("toast.workoutLoaded", { name: "Templo del Ciclismo" }), "Treino carregado: Templo del Ciclismo");
 });

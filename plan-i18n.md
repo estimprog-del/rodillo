@@ -125,9 +125,10 @@ getSupportedLanguages()         // ['es', 'en']
 - [x] Build final y verificación de `dist/`.
 - [x] Documentar en README cómo añadir un nuevo idioma.
 
-### Fase 6 — Añadir más idiomas — 🟡 EN PROGRESO (francés añadido ✅)
+### Fase 6 — Añadir más idiomas — 🟡 EN PROGRESO (francés añadido ✅ · portugués ✅)
 - [x] Preparar plantilla de diccionario para el siguiente idioma (francés `fr`).
 - [x] Extender motor, tests, selector y voz TTS para francés (`fr-FR`).
+- [x] Añadir portugués `pt` como segundo idioma adicional (diccionario, labels, tests, voz `pt-PT`).
 
 ## 7. Riesgos y Consideraciones
 
