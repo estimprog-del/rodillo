@@ -539,19 +539,22 @@ export function createSensorConnectionsController() {
   }
 
   function syncZwiftClickHudStatus() {
-    // Un solo indicador: al conectar un puck (izquierdo o derecho) funcionan ambos mandos.
+    // Indicador único para dos pucks BLE independientes.
     const sides = [zwiftClickConnections.LEFT, zwiftClickConnections.RIGHT];
     const icon = document.getElementById("indicator-ZWIFT-CLICK");
     if (!icon) return;
-    const connected = sides.some((c) => c && c.status === "CONECTADO");
-    const connecting = !connected && sides.some((c) => c && (c.status === "CONECTANDO" || c.status === "BUSCANDO"));
-    const canReconnect = !connected && !connecting;
+    const connectedCount = sides.filter((c) => c && c.status === "CONECTADO").length;
+    const connecting = connectedCount === 0 && sides.some((c) => c && (c.status === "CONECTANDO" || c.status === "BUSCANDO"));
+    const anyDisconnected = sides.some((c) => !c || c.status === "DESCONECTADO");
+    const canReconnect = anyDisconnected && !connecting;
     icon.className = "indicator-icon" +
-      (connected ? " active" : connecting ? " connecting" : " disconnected");
+      (connectedCount > 0 ? " active" : connecting ? " connecting" : " disconnected");
     icon.classList.toggle("reconnect-available", canReconnect);
-    icon.title = `Mandos Zwift Click: ${
-      connected ? "conectado" : connecting ? "conectando" : "desconectado"
-    }${canReconnect ? ". Pulsa para conectar" : ""}`;
+    const statusText =
+      connectedCount === 2 ? "2/2 conectados" :
+      connectedCount === 1 ? "1/2 conectado" :
+      connecting ? "conectando" : "desconectado";
+    icon.title = `Mandos Zwift Click: ${statusText}${canReconnect ? ". Pulsa para conectar" : ""}`;
     icon.setAttribute("aria-label", icon.title);
     icon.setAttribute("aria-disabled", String(!canReconnect));
     icon.tabIndex = canReconnect ? 0 : -1;
@@ -573,12 +576,17 @@ export function createSensorConnectionsController() {
         event.preventDefault();
         event.stopPropagation();
 
-        // Los mandos Zwift Click usan su propia conexión BLE (una a la vez).
+        // Los mandos Zwift Click usan su propia conexión BLE (dos pucks independientes).
         if (id === "indicator-ZWIFT-CLICK") {
-          const sides = [zwiftClickConnections.LEFT, zwiftClickConnections.RIGHT];
-          if (sides.some((c) => c && c.status !== "DESCONECTADO")) return;
+          // Conecta el primer lado desconectado (LEFT primero, luego RIGHT).
+          const nextSide = !zwiftClickConnections.LEFT || zwiftClickConnections.LEFT.status === "DESCONECTADO"
+            ? "LEFT"
+            : !zwiftClickConnections.RIGHT || zwiftClickConnections.RIGHT.status === "DESCONECTADO"
+              ? "RIGHT"
+              : null;
+          if (!nextSide) return;
           if (typeof window.connectZwiftClick === "function") {
-            void window.connectZwiftClick("LEFT");
+            void window.connectZwiftClick(nextSide);
           }
           return;
         }

@@ -1492,32 +1492,62 @@
                             </button>
                         </div>
 
-                        <!-- Zwift Click V2: mandos izquierdo y derecho (una conexión BLE a la vez) -->
+                        <!-- Zwift Click V2: dos pucks BLE independientes (izquierdo y derecho) -->
                         <div
                             class="glass-card sensor-card disconnected"
-                            id="sensor-ZWIFT-CLICK"
+                            id="sensor-ZWIFT-LEFT"
                         >
                             <div class="sensor-info">
                                 <div class="sensor-type-icon">🎮</div>
                                 <div>
                                     <div class="sensor-name">
-                                        Mandos Zwift Click V2
+                                        Zwift Click (Izquierdo)
                                     </div>
                                     <div
                                         class="sensor-status-label"
-                                        id="status-label-ZWIFT-CLICK"
+                                        id="status-label-ZWIFT-LEFT"
                                     >
                                         Desconectado
                                     </div>
                                     <div
                                         class="sensor-battery"
-                                        id="battery-ZWIFT-CLICK"
+                                        id="battery-ZWIFT-LEFT"
                                     ></div>
                                 </div>
                             </div>
                             <button
                                 class="btn btn-dark btn-sm"
-                                id="btn-connect-ZWIFT-CLICK"
+                                id="btn-connect-ZWIFT-LEFT"
+                            >
+                                Conectar
+                            </button>
+                        </div>
+
+                        <div
+                            class="glass-card sensor-card disconnected"
+                            id="sensor-ZWIFT-RIGHT"
+                        >
+                            <div class="sensor-info">
+                                <div class="sensor-type-icon">🎮</div>
+                                <div>
+                                    <div class="sensor-name">
+                                        Zwift Click (Derecho)
+                                    </div>
+                                    <div
+                                        class="sensor-status-label"
+                                        id="status-label-ZWIFT-RIGHT"
+                                    >
+                                        Desconectado
+                                    </div>
+                                    <div
+                                        class="sensor-battery"
+                                        id="battery-ZWIFT-RIGHT"
+                                    ></div>
+                                </div>
+                            </div>
+                            <button
+                                class="btn btn-dark btn-sm"
+                                id="btn-connect-ZWIFT-RIGHT"
                             >
                                 Conectar
                             </button>
@@ -1525,8 +1555,8 @@
                     </div>
 
                     <p class="sensor-list-note">
-                        🎮 <b>Mandos Zwift Click v2:</b> pulsa un botón en el mando para que anuncie y conéctalo.<br>
-                        Solo se puede conectar un puck a la vez (izquierdo o derecho). Si un mando deja de responder tras un minuto, ábrelo una vez en Zwift ese día: el Click v2 se bloquea cada ~24 h.
+                        💡 <b>Mandos Zwift Click v2:</b> pulsa un botón en el mando para que anuncie y conéctalo.<br>
+                        Son dos pucks BLE independientes: conecta el izquierdo y/o el derecho. Si un mando deja de responder tras un minuto, ábrelo una vez en Zwift ese día: el Click v2 se bloquea cada ~24 h.
                     </p>
 
                     <details class="glass-card ble-diagnostics" id="ble-diagnostics">
