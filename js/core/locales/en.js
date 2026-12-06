@@ -107,6 +107,21 @@ const en = {
     crested: "You have crested, recover your legs.",
     clickNoPulse: "Remote {{side}} not responding. If it doesn't, open Zwift once a day to unlock the Click.",
   },
+  // Screens and modals
+  dashboardStatsHeading: "Stats and History",
+  calendarTitle: "Training Calendar",
+  routesTitle: "Routes",
+  workoutsTitle: "Workouts",
+  helpTitle: "Help",
+  backupTitle: "Backup and recovery",
+  profileTitle: "Profile",
+  connectionsTitle: "Connections",
+  logoutTitle: "Log out",
+  importProfile: "Import Profile",
+  restoreBackup: "Restore Complete Backup",
+  logout: "Log out",
+  sessionFinished: "Session Finished",
+  configureNewSession: "Configure New Session",
 };
 
 export default en;

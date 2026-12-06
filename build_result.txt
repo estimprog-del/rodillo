@@ -1,0 +1,35 @@
+
+> rodilloint-web@1.6.0 prebuild
+> node scripts/generate-route-catalog.js
+
+Cat├ílogo de rutas generado: 11 rutas.
+
+> rodilloint-web@1.6.0 build
+> vite build
+
+[36mvite v8.3.5 [32mbuilding client environment for production...[36m[39m
+transforming...
+Ô£ô 99 modules transformed.
+Ô£ù Build failed in 381ms
+error during build:
+Build failed with 1 error:
+
+[PARSE_ERROR] Expected a semicolon or an implicit semicolon after a statement, but found none
+     Ôò¡ÔöÇ[ js/modules/zwiftClick.js:850:25 ]
+     Ôöé
+ 850 Ôöé         let detectedSide: "LEFT" | "RIGHT" | null = null;
+     Ôöé                         Ôöé 
+     Ôöé                         Ôò░ÔöÇ 
+     Ôöé 
+     Ôöé Help: Try inserting a semicolon here
+ÔöÇÔöÇÔöÇÔöÇÔöÇÔò»
+
+    at aggregateBindingErrorsIntoJsError (file:///C:/Users/estim/AndroidStudioProjects/rodillo-web/node_modules/rolldown/dist/shared/error-BJ9uQLIS.mjs:50:18)
+    at unwrapBindingResult (file:///C:/Users/estim/AndroidStudioProjects/rodillo-web/node_modules/rolldown/dist/shared/error-BJ9uQLIS.mjs:20:128)
+    at #build (file:///C:/Users/estim/AndroidStudioProjects/rodillo-web/node_modules/rolldown/dist/shared/rolldown-DWd2aEL4.mjs:146:34)
+    at async buildEnvironment (file:///C:/Users/estim/AndroidStudioProjects/rodillo-web/node_modules/vite/dist/node/chunks/node.js:34849:66)
+    at async Object.build (file:///C:/Users/estim/AndroidStudioProjects/rodillo-web/node_modules/vite/dist/node/chunks/node.js:35270:19)
+    at async Object.buildApp (file:///C:/Users/estim/AndroidStudioProjects/rodillo-web/node_modules/vite/dist/node/chunks/node.js:35267:153)
+    at async CAC.<anonymous> (file:///C:/Users/estim/AndroidStudioProjects/rodillo-web/node_modules/vite/dist/node/cli.js:790:3) {
+  errors: [Getter/Setter]
+}

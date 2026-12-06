@@ -107,6 +107,21 @@ const es = {
     crested: "Has coronado, recupera piernas.",
     clickNoPulse: "Mando {{side}} sin pulsaciones. Si no responde, abre Zwift una vez al día para desbloquear el Click.",
   },
+  // Screens and modals
+  dashboardStatsHeading: "Estadísticas e Historial",
+  calendarTitle: "Calendario de entrenamiento",
+  routesTitle: "Rutas",
+  workoutsTitle: "Entrenamientos",
+  helpTitle: "Ayuda",
+  backupTitle: "Backup y recuperación",
+  profileTitle: "Perfil",
+  connectionsTitle: "Conexiones",
+  logoutTitle: "Cerrar sesión",
+  importProfile: "Importar Perfil",
+  restoreBackup: "Restaurar Backup Completo",
+  logout: "Cerrar Sesión Perfil",
+  sessionFinished: "Sesión finalizada",
+  configureNewSession: "Configurar Nueva Sesión",
 };
 
 export default es;
