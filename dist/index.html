@@ -52,7 +52,7 @@
             src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="
             crossorigin="anonymous"
         ></script>
-      <script type="module" crossorigin src="/rodillo/assets/index-r5iNEQb8.js"></script>
+      <script type="module" crossorigin src="/rodillo/assets/index-D2lZ1PL1.js"></script>
       <link rel="stylesheet" crossorigin href="/rodillo/assets/index-DXN0eBv7.css">
     </head>
     <body>
@@ -331,17 +331,17 @@
         <div id="screen-routes" class="screen">
             <div class="page-heading-row">
                 <div>
-                    <h2>Rutas guardadas</h2>
-                    <p class="help-intro">Elige una ruta para preparar tu próxima sesión. Las favoritas aparecen primero.</p>
+                    <h2 id="routes-heading">Rutas guardadas</h2>
+                    <p class="help-intro" id="routes-intro">Elige una ruta para preparar tu próxima sesión. Las favoritas aparecen primero.</p>
                 </div>
                 <button class="btn btn-dark page-heading-back" id="btn-routes-back">← Volver</button>
             </div>
             <div class="route-library-toolbar">
-                <label for="route-library-filter">Mostrar</label>
+                <label for="route-library-filter" id="routes-filter-label">Mostrar</label>
                 <select id="route-library-filter">
-                    <option value="all">Todas las rutas</option>
-                    <option value="app">Rutas de la app</option>
-                    <option value="user">Mis rutas</option>
+                    <option value="all" id="route-filter-all">Todas las rutas</option>
+                    <option value="app" id="route-filter-app">Rutas de la app</option>
+                    <option value="user" id="route-filter-user">Mis rutas</option>
                 </select>
                 <input type="file" id="saved-route-file-input" accept=".gpx,.xml,.tcx" hidden />
                 <button class="btn btn-primary" id="btn-add-saved-route" type="button">＋ Añadir ruta GPX/TCX</button>
@@ -356,17 +356,17 @@
         <div id="screen-workouts" class="screen">
             <div class="page-heading-row">
                 <div>
-                    <h2>Entrenamientos Estructurados (Modo ERG)</h2>
-                    <p class="help-intro">Elige un entrenamiento de la biblioteca o importa tus propios archivos <strong>.zwo</strong>, <strong>.erg</strong> o <strong>.mrc</strong>. El rodillo ajustará automáticamente la resistencia en cada bloque.</p>
+                    <h2 id="workouts-heading">Entrenamientos Estructurados (Modo ERG)</h2>
+                    <p class="help-intro" id="workouts-intro">Elige un entrenamiento de la biblioteca o importa tus propios archivos <strong>.zwo</strong>, <strong>.erg</strong> o <strong>.mrc</strong>. El rodillo ajustará automáticamente la resistencia en cada bloque.</p>
                 </div>
                 <button class="btn btn-dark page-heading-back" id="btn-workouts-back">← Volver</button>
             </div>
             <div class="route-library-toolbar">
-                <label for="workout-library-filter">Mostrar</label>
+                <label for="workout-library-filter" id="workouts-filter-label">Mostrar</label>
                 <select id="workout-library-filter">
-                    <option value="all">Todos los entrenamientos</option>
-                    <option value="presets">Entrenamientos predefinidos</option>
-                    <option value="user">Mis entrenamientos importados</option>
+                    <option value="all" id="workout-filter-all">Todos los entrenamientos</option>
+                    <option value="presets" id="workout-filter-presets">Entrenamientos predefinidos</option>
+                    <option value="user" id="workout-filter-user">Mis entrenamientos importados</option>
                 </select>
                 <input type="file" id="workout-file-input" accept=".zwo,.erg,.mrc,.xml" hidden />
                 <button class="btn btn-primary" id="btn-import-workout" type="button">＋ Importar archivo (.zwo / .erg / .mrc)</button>
@@ -423,7 +423,7 @@
                 <!-- 3. SCREEN: HELP -->
         <div id="screen-help" class="screen">
             <div class="page-heading-row">
-                <h2>Información y guía de uso</h2>
+                <h2 id="help-heading">Información y guía de uso</h2>
                 <button class="btn btn-dark page-heading-back" id="btn-help-back">← Volver</button>
             </div>
             <p class="help-intro">
@@ -2725,7 +2725,7 @@
         <!-- 6. SCREEN: HISTORY -->
         <div id="screen-history" class="screen">
             <div class="page-heading-row">
-                <h2>Historial de Entrenamientos</h2>
+                <h2 id="history-heading">Historial de Entrenamientos</h2>
                 <button class="btn btn-dark page-heading-back" id="btn-history-back-top">
                     ← Volver
                 </button>
