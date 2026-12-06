@@ -894,13 +894,25 @@ document.addEventListener("DOMContentLoaded", async () => {
         ["💾 Datos, historial y copias", "helpData"],
         ["🛠️ Si algo no funciona", "helpTroubleshooting"],
         ["✨ Novedades de esta versión", "helpChangelog"],
+        ["RodilloInt registra velocidad", "helpWhatIsBody"],
+        ["Compatibilidad con Bluetooth", "helpBtCompat"],
+        ["* En Linux, Web Bluetooth", "helpLinuxNote"],
+        ["HTTPS es obligatorio para los sensores", "helpHttpsNote"],
+        ["Requisitos y conexión a Internet", "helpReqs"],
+        ["Navegador compatible y actualizado", "helpReq1"],
+        ["Bluetooth activado y permisos concedidos", "helpReq2"],
+        ["Internet solo para mapas", "helpReq3"],
+        ["No hace falta cuenta", "helpReq4"],
+        ["Puedes instalarla como app", "helpReq5"],
       ];
-      const candidates = [...helpRoot.querySelectorAll("h2, h3, h4, h5, summary")];
+      const candidates = [
+        ...helpRoot.querySelectorAll("h2, h3, h4, h5, summary, p, li, .help-callout"),
+      ];
       for (const [source, key] of helpTargets) {
         const el = candidates.find(
           (node) =>
             node.dataset.i18nKey === key ||
-            (node.textContent || "").trim().startsWith(source)
+            (node.textContent || "").replace(/\s+/g, " ").trim().startsWith(source)
         );
         if (el) {
           el.dataset.i18nKey = key;
