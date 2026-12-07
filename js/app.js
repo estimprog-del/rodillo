@@ -371,7 +371,7 @@ function toggleCompactWorkoutPanels(force) {
   }
   if (button) {
     button.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
-    button.textContent = shouldOpen ? "Menos datos" : "Más datos";
+    button.textContent = shouldOpen ? t("hudLessData") : t("hudMoreDataShort");
   }
 }
 
@@ -1764,7 +1764,7 @@ function onPowerReceived(power) {
       state.lastTelemetryTimestamp = Date.now();
       state.lastTelemetrySpeed = state.currentSpeed || 0;
       startTimerInterval();
-      updatePauseButton("⏸ Pausa");
+      updatePauseButton(t("hudPause"));
     }, state.countdownDuration || 3);
   }
 
@@ -2187,7 +2187,7 @@ function enterWorkoutScreen() {
     }, 150);
   }
 
-  updatePauseButton("▶ Empezar");
+  updatePauseButton(t("hudStart"));
 }
 
 // --- GPX ROUTE LOADER & PARSER ---
@@ -2722,7 +2722,7 @@ async function startSession() {
       const runCountdown = () => {
         startCountdown(() => {
           startTimerInterval();
-          updatePauseButton("⏸ Pausa");
+          updatePauseButton(t("hudPause"));
           console.log(`Active training session started: ${sessId}`);
         }, state.countdownDuration || 3);
       };
@@ -3072,7 +3072,7 @@ function pauseTimer() {
   state.lastTelemetryTimestamp = Date.now();
   state.lastTelemetrySpeed = state.currentSpeed || 0;
 
-  updatePauseButton("▶ Reanudar", "resume");
+  updatePauseButton(t("hudResume"), "resume");
   if (state.isAutoPaused) {
     setElDisplay("workout-autopause-label", "block");
   }
@@ -3088,7 +3088,7 @@ function resumeTimer() {
   state.lastTelemetryTimestamp = Date.now();
   state.lastTelemetrySpeed = state.currentSpeed || 0;
 
-  updatePauseButton("⏸ Pausa");
+  updatePauseButton(t("hudPause"));
   setElDisplay("workout-autopause-label", "none");
 }
 
@@ -4091,12 +4091,12 @@ function createOrientationToggleButton() {
     }
 
     // Inicializar texto según estado actual
-    btn.textContent = state.isMapFollowingRoute ? "⬆️ Ruta" : "🗺️ Norte";
+    btn.textContent = state.isMapFollowingRoute ? t("hudRouteArrow") : t("hudNorthArrow");
 
     // Solo añadimos el evento de clic y la actualización del estado
     btn.onclick = () => {
         state.isMapFollowingRoute = !state.isMapFollowingRoute;
-        btn.textContent = state.isMapFollowingRoute ? "⬆️ Ruta" : "🗺️ Norte";
+        btn.textContent = state.isMapFollowingRoute ? t("hudRouteArrow") : t("hudNorthArrow");
     };
 }
 

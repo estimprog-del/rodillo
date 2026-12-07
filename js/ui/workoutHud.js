@@ -56,7 +56,7 @@ export function applyWorkoutLayout() {
   };
   const layoutButton = document.getElementById("btn-cycle-layout");
   if (layoutButton) {
-    layoutButton.textContent = `▣ Diseño: ${
+    layoutButton.textContent = `▣ ${t("hudLayoutLabel")}: ${
       selectedLayout === "auto" ? layoutLabels.auto : layoutLabels[layout]
     }`;
   }
