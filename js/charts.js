@@ -1,6 +1,12 @@
 /* charts.js - ApexCharts Configuration and Realtime Updates for RodilloInt */
 
-import ApexCharts from "apexcharts";
+let _apexCharts = null;
+
+// ApexCharts solo se descarga cuando hay que dibujar una gráfica.
+async function loadApexCharts() {
+  if (!_apexCharts) _apexCharts = (await import("apexcharts")).default;
+  return _apexCharts;
+}
 
 let realtimeChart = null;
 let elevationChart = null;
@@ -18,7 +24,9 @@ let realtimeData = {
  * @param {string} containerId - ID of the DOM container element
  * @param {number} ftp - FTP in watts, used to draw power zone bands
  */
-function initRealtimeChart(containerId, ftp = 200) {
+async function initRealtimeChart(containerId, ftp = 200) {
+  const ApexCharts = await loadApexCharts().catch(() => null);
+  if (!ApexCharts) return;
   realtimeData = { power: [], hr: [], labels: [] };
 
   // Build FTP zone bands for y-axis annotations
@@ -158,12 +166,14 @@ let elevationPeaks = [];
 /**
  * Initializes the route elevation profile chart
  */
-function initElevationChart(
+async function initElevationChart(
   containerId,
   distances,
   elevations,
   onPointSelected,
 ) {
+  const ApexCharts = await loadApexCharts().catch(() => null);
+  if (!ApexCharts) return;
   // --- Slope categories: colour-coded by gradient percentage ---
   const slopeRanges = [
     { name: "▼▼ < 0%", color: "#10b981", min: -Infinity, max: 0 },
@@ -461,7 +471,9 @@ export function setElevationCursor(distanceKm, totalDistanceKm) {
 /**
  * Initializes the summary bar chart showing training stress in power zones
  */
-function initZonesChart(containerId, timeInZonesSec) {
+async function initZonesChart(containerId, timeInZonesSec) {
+  const ApexCharts = await loadApexCharts().catch(() => null);
+  if (!ApexCharts) return;
   // Map seconds into minutes
   const zonesMin = timeInZonesSec.map((sec) =>
     parseFloat((sec / 60.0).toFixed(1)),
@@ -552,7 +564,9 @@ let manualData = {
 /**
  * Inicializa los gráficos específicos para la Sesión Manual
  */
-function initManualTrainingCharts(containerPowerId, containerHrId) {
+async function initManualTrainingCharts(containerPowerId, containerHrId) {
+  const ApexCharts = await loadApexCharts().catch(() => null);
+  if (!ApexCharts) return;
   manualData = { power: [], cadence: [], hr: [], speed: [], labels: [] };
   
   const commonOptions = {
@@ -621,7 +635,9 @@ function updateManualTrainingCharts(power, hr) {
 /**
  * Inicializa el minigráfico predictivo (sparkline) de los próximos 500m
  */
-function initUpcomingChart(containerId) {
+async function initUpcomingChart(containerId) {
+  const ApexCharts = await loadApexCharts().catch(() => null);
+  if (!ApexCharts) return;
   const options = {
     series: [
       {
