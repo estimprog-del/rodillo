@@ -909,6 +909,40 @@ document.addEventListener("DOMContentLoaded", async () => {
       const el = document.querySelector(selector);
       if (el) el.innerHTML = html;
     }
+    // Modal de configuración de marchas virtuales
+    const vgQueries = [
+      ["#modal-virtual-gear-setup .privacy-eyebrow", t("vgEyebrow")],
+      ["#virtual-gear-setup-title", t("vgTitle")],
+      ["#modal-virtual-gear-setup p:nth-of-type(1)", t("vgBody")],
+      ["#vg-setup-error", t("vgError")],
+      ["#btn-vg-setup-cancel", t("cancelBtn")],
+      ["#btn-vg-setup-confirm", t("safetyContinue")],
+    ];
+    for (const [selector, text] of vgQueries) {
+      const el = document.querySelector(selector);
+      if (el) el.textContent = text;
+    }
+    const vgList = [t("vgLi1"), t("vgLi2"), t("vgLi3")];
+    document.querySelectorAll("#modal-virtual-gear-setup .privacy-content ul li").forEach((el, i) => {
+      if (vgList[i]) el.textContent = vgList[i];
+    });
+    const vgLabels = [
+      ["vg-setup-chainring", t("vgChainringLabel")],
+      ["vg-setup-cog", t("vgCogLabel")],
+    ];
+    for (const [id, text] of vgLabels) {
+      const input = document.getElementById(id);
+      const label = input?.closest("label");
+      if (label && label.childNodes[0]) label.childNodes[0].nodeValue = text + " ";
+    }
+    const vgPlaceholders = [
+      ["vg-setup-chainring", t("vgChainringPlaceholder")],
+      ["vg-setup-cog", t("vgCogPlaceholder")],
+    ];
+    for (const [id, placeholder] of vgPlaceholders) {
+      const el = document.getElementById(id);
+      if (el) el.placeholder = placeholder;
+    }
     // Ayuda: cabecera, intro, TOC y barra de herramientas
     const helpChrome = {
       "help-intro": t("helpIntro"),
