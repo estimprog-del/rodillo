@@ -901,6 +901,20 @@ document.addEventListener("DOMContentLoaded", async () => {
         ["RUTA REAL", "hudRealRoute"],
         ["Más datos de la sesión", "hudMoreData"],
         ["PERFIL DEL ENTRENAMIENTO", "hudTrainingProfile"],
+        ["Calentamiento", "hudWarmup"],
+        ["Restante bloque", "hudBlockRemaining"],
+        ["Potencia Objetivo", "hudTargetPower"],
+        ["Tu potencia", "hudYourPower"],
+        ["Esperando potenciómetro", "hudWaitingPower"],
+        ["Siguiente Bloque", "hudNextBlock"],
+        ["Ajuste de Intensidad", "hudIntensity"],
+        ["🎛️ Consola del Rodillo Virtual", "hudVirtualConsole"],
+        ["Pedaleo Virtual: Potencia", "hudVirtualPower"],
+        ["Pedaleo Virtual: Cadencia", "hudVirtualCadence"],
+        ["Ritmo Cardíaco Ficticio", "hudFakeHr"],
+        ["Explorar emisoras y podcasts", "hudExploreRadio"],
+        ["Subir Marcha", "hudGearUp"],
+        ["Bajar Marcha", "hudGearDown"],
       ];
       const hudCandidates = [...workoutRoot.querySelectorAll("span, label, h3, h4, h5, summary, button")];
       const hudNorm = (node) => (node.textContent || "").replace(/\s+/g, " ").trim();
