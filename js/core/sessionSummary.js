@@ -1,3 +1,5 @@
+import { t } from "./i18n.js";
+
 let summaryRouteMap = null;
 let summaryRouteRenderId = 0;
 
@@ -203,7 +205,7 @@ function renderSummaryRoute(session, distanceKm = 0) {
       requestAnimationFrame(() => summaryRouteMap?.invalidateSize());
     } catch (error) {
       console.error("No se pudo mostrar el mapa del resumen:", error);
-      mapContainer.textContent = "No se pudo mostrar el mapa de esta ruta.";
+      mapContainer.textContent = t("summaryMapError");
     }
   });
 }

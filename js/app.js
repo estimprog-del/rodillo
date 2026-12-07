@@ -710,6 +710,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       "btn-export-gpx": t("exportGpx"),
       "btn-export-csv": t("exportCsv"),
       "btn-export-fit": t("exportFit"),
+      "btn-summary-close": t("backBtn"),
+      "summary-altitude-heading": t("summaryAltitudeProfile"),
+      "summary-track-heading": t("summaryRouteTrack"),
+      "summary-download-heading": t("summaryDownloadData"),
+      "summary-download-desc": t("summaryDownloadDesc"),
+      "btn-summary-backup": t("downloadFullBackup"),
     };
     for (const [id, text] of Object.entries(textTargets)) {
       const el = document.getElementById(id);
@@ -3316,22 +3322,19 @@ async function stopSessionFlow(options = {}) {
         averageHeartRate: avgHr,
       });
     }
-    let backupStatusMessage = "Sesión guardada correctamente";
+    let backupStatusMessage = t("sessionSavedOk");
+    let backupStatusColor = "var(--accent-green)";
     if (state.autoBackupOnSessionEnd) {
       try {
         await exportAllData({ automatic: true });
-        backupStatusMessage = "Sesión guardada; descarga del backup iniciada";
+        backupStatusMessage = t("sessionSavedBackupStarted");
       } catch (backupError) {
         console.error("No se pudo descargar el backup automático:", backupError);
-        backupStatusMessage = "Sesión guardada; no se pudo iniciar el backup";
+        backupStatusMessage = t("sessionSavedBackupFailed");
+        backupStatusColor = "var(--accent-orange)";
       }
     }
-    setSessionSaveStatus(
-      backupStatusMessage,
-      backupStatusMessage.includes("no se pudo")
-        ? "var(--accent-orange)"
-        : "var(--accent-green)",
-    );
+    setSessionSaveStatus(backupStatusMessage, backupStatusColor);
 
     // Sincronizar con Google Drive si hay cuenta conectada (silencioso)
     void autoPushIfConnected();
