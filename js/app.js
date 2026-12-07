@@ -846,6 +846,39 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.querySelectorAll("#modal-zwift-click .zwift-click-press-label").forEach((el, i) => {
       if (pressLabels[i]) el.textContent = pressLabels[i];
     });
+    // Avisos de compatibilidad (Conexiones)
+    const warningQueries = [
+      ["#bluetooth-support-warning h3", t("webbleWarningTitle")],
+      ["#bluetooth-support-warning p", t("webbleWarningText")],
+      ["#ios-webble-warning p", t("iosWarningText")],
+      ["#ios-webble-warning a", t("downloadBluefy")],
+    ];
+    for (const [selector, text] of warningQueries) {
+      const el = document.querySelector(selector);
+      if (el) el.textContent = text;
+    }
+    // Modal de privacidad y aviso de seguridad antes de la sesión
+    const privacyQueries = [
+      ["#modal-privacy .privacy-content h3:nth-of-type(1)", t("privacyStoredDataTitle")],
+      ["#modal-privacy .privacy-content h3:nth-of-type(2)", t("privacyExternalTitle")],
+      ["#modal-privacy .privacy-content h3:nth-of-type(3)", t("privacyUsageTitle")],
+      ["#modal-privacy .privacy-content h3:nth-of-type(4)", t("privacyTermsTitle")],
+      ["label[for='privacy-analytics-consent'] span", t("privacyAnalyticsLabel")],
+      ["label[for='privacy-ads-consent'] span", t("privacyAdsLabel")],
+      ["#btn-privacy-reject", t("privacyRejectAll")],
+      ["#btn-privacy-save", t("privacySaveChoice")],
+      ["#btn-privacy-accept", t("privacyAcceptAll")],
+      ["#modal-session-safety .privacy-eyebrow", t("safetyEyebrow")],
+      ["#session-safety-title", t("safetyTitle")],
+      ["label[for='session-safety-acknowledgement'] span", t("safetyAck")],
+      ["label[for='session-safety-skip-future'] span", t("safetySkip")],
+      ["#btn-session-safety-confirm", t("safetyContinue")],
+      ["#btn-session-safety-cancel", t("cancelBtn")],
+    ];
+    for (const [selector, text] of privacyQueries) {
+      const el = document.querySelector(selector);
+      if (el) el.textContent = text;
+    }
     // Ayuda: cabecera, intro, TOC y barra de herramientas
     const helpChrome = {
       "help-intro": t("helpIntro"),
