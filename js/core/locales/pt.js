@@ -616,6 +616,8 @@ const pt = {
   audioSearchPlaceholder: "Buscar...",
   audioSearchBtn: "Buscar",
   audioSearchAria: "Buscar estações ou podcasts",
+  showAllDevicesToast: "Todos os dispositivos serão exibidos ao conectar.",
+  deviceFilterRestored: "Filtro de dispositivos restaurado.",
   calendarTitle: "Calendário de treinamento",
   routesTitle: "Rutas",
   workoutsTitle: "Entrenamientos",

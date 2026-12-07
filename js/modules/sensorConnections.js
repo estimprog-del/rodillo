@@ -319,8 +319,8 @@ export function createSensorConnectionsController() {
         refreshBleDiagnostics();
         showToast(
           showAll.checked
-            ? "Se mostrarán todos los dispositivos al conectar."
-            : "Filtro de dispositivos restaurado.",
+            ? t("showAllDevicesToast")
+            : t("deviceFilterRestored"),
           "info",
           3000,
         );

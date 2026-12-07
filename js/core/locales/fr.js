@@ -617,6 +617,8 @@ const fr = {
   audioSearchPlaceholder: "Rechercher...",
   audioSearchBtn: "Rechercher",
   audioSearchAria: "Rechercher des stations ou podcasts",
+  showAllDevicesToast: "Tous les appareils seront affichés lors de la connexion.",
+  deviceFilterRestored: "Filtre d'appareils restauré.",
   calendarTitle: "Calendrier d'entraînement",
   routesTitle: "Routes",
   workoutsTitle: "Entraînements",
