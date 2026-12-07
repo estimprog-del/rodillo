@@ -605,7 +605,7 @@ export async function linkGoogleToProfile() {
     if (existing) {
       // Si el usuario actual ya tiene esta cuenta vinculado, no hacer nada (ya está vinculado)
       if (existing.id === state.currentUser.id) {
-        showToast("Esta cuenta Google ya está vinculada a este perfil.", "info");
+        showToast(t("googleAlreadyLinked"), "info");
         return;
       }
       // Si pertenece a otro usuario, bloquear el enlace definitivamente con explicacion clara
@@ -667,7 +667,7 @@ export function updateStatusUI() {
   if (accountEmail) {
     if (tokenExpired) {
       if (statusEl) statusEl.textContent = `Sesión expirada: ${accountEmail}`;
-      if (indicator) { indicator.textContent = "⚠️"; indicator.title = "Sesión de Google expirada. Pulsa 'Conectar Google' para renovar."; }
+      if (indicator) { indicator.textContent = "⚠️"; indicator.title = t("googleSessionExpired"); }
     } else if (!drivePermissionsGranted) {
       if (statusEl) statusEl.textContent = `Conectado: ${accountEmail} (sin permisos de Drive)`;
       if (indicator) { indicator.textContent = "⚠️"; indicator.title = "Conectado a Google, pero sin permisos de Drive. Los backups se guardarán en tu carpeta oculta de Google Drive. Pulsa 'Conceder permisos' para autorizar."; }
@@ -837,22 +837,22 @@ export async function syncGoogleOnUserScreen(expectedEmail = null) {
         // Mostrar mensaje más concreto según tipo de error
         if (error.message === "GOOGLE_TIMEOUT") {
           const reintentar = await showConfirm(
-            "El popup de Google ha tardado demasiado. ¿Quieres intentarlo de nuevo?",
+            t("googlePopupSlow"),
             "Reintentar", "primary"
           );
           if (reintentar) {
             setTimeout(() => syncGoogleOnUserScreen(expectedEmail), 100);
             return;
           }
-          showToast("El popup de Google no respondió a tiempo. Inténtalo de nuevo.", "warning");
+          showToast(t("googlePopupTimeout"), "warning");
         } else if (error.message && error.message.includes("blocked")) {
           showToast("El popup de Google fue bloqueado. Permite popups para este sitio en la configuración de tu navegador e inténtalo de nuevo.", "warning");
         } else if (error.message === "DRIVE_PERMISSIONS_REQUIRED") {
-          showToast("Conectado a Google. Para sincronizar backups, concede permisos de Drive desde el indicador del header o Ajustes.", "info");
+          showToast(t("googleConnectedNoDrive"), "info");
         } else if (error.message && error.message.includes("invalid_client")) {
-          showToast("Error de cliente de Google. Contacta con el administrador de la aplicación.", "error");
+          showToast(t("googleClientError"), "error");
         } else if (error.message && error.message.includes("popup")) {
-          showToast("Error al abrir el popup de Google. Recarga la página y vuelve a intentarlo.", "error");
+          showToast(t("googlePopupOpenError"), "error");
         } else if (expectedEmail) {
           // Fallback modo offline cuando esperábamos un email y falla el login
           try {
@@ -867,7 +867,7 @@ export async function syncGoogleOnUserScreen(expectedEmail = null) {
               if (enterOffline) {
                 selectUser(targetUser);
                 saveStateToLocalStorage();
-                showToast("Acceso en Modo Offline (sin sincronización con Drive).", "warning");
+                showToast(t("googleOfflineAccess"), "warning");
                 if (window._loadDashboardHeader) window._loadDashboardHeader(state);
                 if (window._navigateTo) {
                   window._navigateTo("dashboard");
