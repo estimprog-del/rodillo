@@ -7,6 +7,7 @@
  */
 
 import Hls from "hls.js";
+import { t as tr } from "../core/i18n.js";
 
 const audio = new Audio();
 
@@ -407,7 +408,7 @@ export function initAudioPlayer() {
     const playBtn = wEl("audio-widget-play");
     if (playBtn) {
       playBtn.textContent = (s && s.playing) ? "⏸" : "▶";
-      playBtn.setAttribute("aria-label", (s && s.playing) ? "Pausar" : "Reproducir");
+      playBtn.setAttribute("aria-label", (s && s.playing) ? tr("audioPause") : tr("audioPlay"));
     }
     const vol = wEl("audio-widget-volume");
     if (vol && s && typeof s.volume === "number") {
@@ -472,7 +473,7 @@ function renderRadioItem(body, s) {
 
 export async function loadRadioExplorer(query = "") {
   const body = document.getElementById("audio-explorer-content");
-  if (body) body.innerHTML = '<p class="audio-explorer-status">Cargando emisoras...</p>';
+  if (body) body.innerHTML = '<p class="audio-explorer-status">" + tr("audioLoadingStations") + "</p>';
   try {
     let stations;
     const q = (query || "").trim();
@@ -488,12 +489,12 @@ export async function loadRadioExplorer(query = "") {
     if (body) {
       body.innerHTML = "";
       if (_radioStations.length === 0) {
-        body.innerHTML = '<p class="audio-explorer-status">No se encontraron emisoras.</p>';
+        body.innerHTML = '<p class="audio-explorer-status">" + tr("audioNoStations") + "</p>';
       } else {
         if (_showOnlyFavs) {
           const favHeader = document.createElement("p");
           favHeader.className = "audio-explorer-status";
-          favHeader.textContent = "⭐ Favoritos";
+          favHeader.textContent = tr("audioFavorites");
           body.appendChild(favHeader);
         }
         for (const s of _radioStations) renderRadioItem(body, s);
@@ -504,7 +505,7 @@ export async function loadRadioExplorer(query = "") {
     if (body) {
       const p = document.createElement("p");
       p.className = "audio-explorer-status";
-      p.textContent = `Error al cargar emisoras: ${e?.message || "desconocido"}`;
+      p.textContent = tr("audioStationsError", { error: e?.message || tr("unknownLabel") });
       body.replaceChildren(p);
     }
   }
@@ -512,7 +513,7 @@ export async function loadRadioExplorer(query = "") {
 
 export async function loadPodcastsExplorer(query = "ciclismo") {
   const body = document.getElementById("audio-explorer-content");
-  if (body) body.innerHTML = '<p class="audio-explorer-status">Cargando podcasts...</p>';
+  if (body) body.innerHTML = '<p class="audio-explorer-status">" + tr("audioLoadingPodcasts") + "</p>';
   try {
     let episodes;
     if (_showOnlyFavs) {
@@ -525,7 +526,7 @@ export async function loadPodcastsExplorer(query = "ciclismo") {
     if (body) {
       body.innerHTML = "";
       if (!episodes || episodes.length === 0) {
-        body.innerHTML = '<p class="audio-explorer-status">No se encontraron podcasts.</p>';
+        body.innerHTML = '<p class="audio-explorer-status">" + tr("audioNoPodcasts") + "</p>';
         return episodes;
       }
       for (const ep of episodes) {
@@ -582,7 +583,7 @@ export async function loadPodcastsExplorer(query = "ciclismo") {
     if (body) {
       const p = document.createElement("p");
       p.className = "audio-explorer-status";
-      p.textContent = `Error al cargar podcasts: ${e?.message || "desconocido"}`;
+      p.textContent = tr("audioPodcastsError", { error: e?.message || tr("unknownLabel") });
       body.replaceChildren(p);
     }
   }
