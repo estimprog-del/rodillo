@@ -190,8 +190,8 @@ export function buildRouteCardEl(route) {
   const card = document.createElement('div');
   card.className = 'route-library-card glass-card';
   const isApp = route.source === 'app';
-  const routeName = route.name || route.fileName || 'Ruta sin nombre';
-  const sourceLabel = isApp ? 'Rutas de la app' : 'Mis rutas';
+  const routeName = route.name || route.fileName || t("unnamedRoute");
+  const sourceLabel = isApp ? t("routeFilterApp") : t("routeFilterUser");
 
   card.innerHTML =
     '<div class="route-library-graphs">' +
@@ -209,16 +209,16 @@ export function buildRouteCardEl(route) {
         '<strong class="route-library-name">' + escapeHtml(routeName) + '</strong>' +
       '</div>' +
       '<dl class="route-library-stats">' +
-        '<dt>Distancia</dt><dd>--</dd>' +
-        '<dt>Desnivel +</dt><dd>--</dd>' +
-        '<dt>Alt. min</dt><dd>--</dd>' +
-        '<dt>Alt. max</dt><dd>--</dd>' +
+        '<dt>' + t("statDistance") + '</dt><dd>--</dd>' +
+        '<dt>' + t("hudElevation") + '</dt><dd>--</dd>' +
+        '<dt>' + t("altMin") + '</dt><dd>--</dd>' +
+        '<dt>' + t("altMax") + '</dt><dd>--</dd>' +
       '</dl>' +
       '<span class="route-library-source">' + escapeHtml(sourceLabel) + '</span>' +
       '<div style="display:flex;gap:6px;margin-top:auto;padding-top:6px;flex-wrap:wrap;">' +
-        '<button class="route-library-select" type="button">▶ Usar</button>' +
-        '<button class="route-library-trim" type="button" title="Seleccionar tramo o configurar">✂️ Tramo</button>' +
-        (isApp ? '' : '<button class="route-library-delete" type="button" title="Eliminar">🗑️</button>') +
+        '<button class="route-library-select" type="button">' + t("useBtn") + '</button>' +
+        '<button class="route-library-trim" type="button" title="' + t("trimTitle") + '">' + t("segmentBtn") + '</button>' +
+        (isApp ? '' : '<button class="route-library-delete" type="button" title="' + t("deleteBtn") + '">🗑️</button>') +
       '</div>' +
     '</div>';
 
@@ -349,7 +349,7 @@ export async function loadRouteCardData(card, route) {
         showToast('No se pudo cargar la ruta.', 'error');
       } finally {
         trimBtn.disabled = false;
-        trimBtn.textContent = '✂️ Tramo';
+        trimBtn.textContent = t("segmentBtn");
       }
     });
   }
