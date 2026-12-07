@@ -1043,7 +1043,7 @@ function updateStatus(side, status) {
     if (status === "DESCONECTADO") {
       let lastName = null;
       try { lastName = localStorage.getItem(`rodilloint_lastZwiftClick_${side}_name`); } catch {}
-      label.textContent = lastName ? `Desconectado (último: ${lastName})` : "Desconectado";
+      label.textContent = lastName ? t("disconnectedLast", { name: lastName }) : t("disconnectedStatus");
     } else {
       label.textContent = status;
     }

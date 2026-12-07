@@ -630,6 +630,7 @@ const es = {
   radarHintHrm: "Humedece las bandas del pulsómetro y acércalo al dispositivo.",
   radarHintPower: "Pedalea unos segundos para despertar el sensor de potencia.",
   radarHintCsc: "Gira las bielas o la rueda para despertar el sensor.",
+  disconnectedLast: "Desconectado (último: {{name}})",
   calendarTitle: "Calendario de entrenamiento",
   routesTitle: "Rutas",
   workoutsTitle: "Entrenamientos",

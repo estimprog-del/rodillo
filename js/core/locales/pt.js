@@ -629,6 +629,7 @@ const pt = {
   radarHintHrm: "Umedeça as faixas do frequencímetro e aproxime-o do dispositivo.",
   radarHintPower: "Pedale alguns segundos para acordar o sensor de potência.",
   radarHintCsc: "Gire as pedivelas ou a roda para acordar o sensor.",
+  disconnectedLast: "Desconectado (último: {{name}})",
   calendarTitle: "Calendário de treinamento",
   routesTitle: "Rutas",
   workoutsTitle: "Entrenamientos",

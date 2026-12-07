@@ -911,6 +911,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       audioSearchInput.placeholder = t("audioSearchPlaceholder");
       audioSearchInput.setAttribute("aria-label", t("audioSearchAria"));
     }
+    // Estados iniciales de los mandos Zwift (solo si aún muestran el texto por defecto)
+    const defaultStatusTexts = ["Desconectado", "Disconnected", "Déconnecté"];
+    for (const id of ["status-label-ZWIFT-LEFT", "status-label-ZWIFT-RIGHT", "status-label-ZWIFT-CLICK"]) {
+      const el = document.getElementById(id);
+      if (el && defaultStatusTexts.includes((el.textContent || "").trim())) {
+        el.textContent = t("disconnectedStatus");
+      }
+    }
     // La nota de los mandos conserva negrita y salto de línea
     const zwiftNote = document.getElementById("zwift-note");
     if (zwiftNote) zwiftNote.innerHTML = t("zwiftNoteHtml");

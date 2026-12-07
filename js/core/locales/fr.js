@@ -630,6 +630,7 @@ const fr = {
   radarHintHrm: "Humidifiez les électrodes du cardiofréquencemètre et rapprochez-le de l'appareil.",
   radarHintPower: "Pédalez quelques secondes pour réveiller le capteur de puissance.",
   radarHintCsc: "Tournez les manivelles ou la roue pour réveiller le capteur.",
+  disconnectedLast: "Déconnecté (dernier : {{name}})",
   calendarTitle: "Calendrier d'entraînement",
   routesTitle: "Routes",
   workoutsTitle: "Entraînements",

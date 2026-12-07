@@ -630,6 +630,7 @@ const en = {
   radarHintHrm: "Moisten the heart rate strap pads and bring it closer to the device.",
   radarHintPower: "Pedal for a few seconds to wake the power meter.",
   radarHintCsc: "Turn the cranks or the wheel to wake the sensor.",
+  disconnectedLast: "Disconnected (last: {{name}})",
   calendarTitle: "Training Calendar",
   routesTitle: "Routes",
   workoutsTitle: "Workouts",
