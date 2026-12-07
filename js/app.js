@@ -915,6 +915,17 @@ document.addEventListener("DOMContentLoaded", async () => {
         ["Explorar emisoras y podcasts", "hudExploreRadio"],
         ["Subir Marcha", "hudGearUp"],
         ["Bajar Marcha", "hudGearDown"],
+        ["Sesión finalizada", "sessionFinished"],
+        ["Tiempo", "hudTime"],
+        ["Distancia", "hudSummaryDistance"],
+        ["Velocidad media", "hudAvgSpeed"],
+        ["Velocidad máxima", "hudMaxSpeed"],
+        ["Potencia media", "hudAvgPower"],
+        ["Potencia máxima", "hudMaxPower"],
+        ["Pulso medio", "hudAvgHr"],
+        ["Pulso máximo", "hudMaxHr"],
+        ["Desnivel", "hudElevationTotal"],
+        ["Calorías", "hudCalories"],
       ];
       const hudCandidates = [...workoutRoot.querySelectorAll("span, label, h3, h4, h5, summary, button")];
       const hudNorm = (node) => (node.textContent || "").replace(/\s+/g, " ").trim();
