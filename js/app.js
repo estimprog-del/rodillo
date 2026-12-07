@@ -879,6 +879,36 @@ document.addEventListener("DOMContentLoaded", async () => {
       const el = document.querySelector(selector);
       if (el) el.textContent = text;
     }
+    // Párrafos del modal de privacidad y del aviso de seguridad
+    const paragraphTargets = [
+      ["#modal-privacy .privacy-content p:nth-of-type(1)", t("privacyIntro")],
+      ["#modal-privacy .privacy-content p:nth-of-type(2)", t("privacyStoredDataBody")],
+      ["#modal-privacy .privacy-content p:nth-of-type(3)", t("privacyUsageBody")],
+      ["#modal-session-safety .privacy-content p:nth-of-type(1)", t("safetyBody1")],
+      ["#modal-session-safety .privacy-content p:nth-of-type(2)", t("safetyBody2")],
+    ];
+    for (const [selector, text] of paragraphTargets) {
+      const el = document.querySelector(selector);
+      if (el) el.textContent = text;
+    }
+    const privacyExt = [t("privacyExt1"), t("privacyExt2"), t("privacyExt3"), t("privacyExt4")];
+    document.querySelectorAll("#modal-privacy .privacy-content ul li").forEach((el, i) => {
+      if (privacyExt[i]) el.textContent = privacyExt[i];
+    });
+    const safetyList = [t("safetyLi1"), t("safetyLi2"), t("safetyLi3")];
+    document.querySelectorAll("#modal-session-safety .privacy-content ul li").forEach((el, i) => {
+      if (safetyList[i]) el.textContent = safetyList[i];
+    });
+    // Párrafos con enlaces: se usa innerHTML con traducciones estáticas propias
+    const htmlTargets = [
+      ["#modal-privacy .privacy-content p:nth-of-type(4)", t("privacyTermsBody")],
+      ["#modal-privacy .privacy-content p:nth-of-type(5)", t("privacyFootnote")],
+      ["#modal-session-safety .privacy-content p:nth-of-type(3)", t("safetyFootnote")],
+    ];
+    for (const [selector, html] of htmlTargets) {
+      const el = document.querySelector(selector);
+      if (el) el.innerHTML = html;
+    }
     // Ayuda: cabecera, intro, TOC y barra de herramientas
     const helpChrome = {
       "help-intro": t("helpIntro"),
