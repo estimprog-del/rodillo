@@ -929,6 +929,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       audioSearchInput.placeholder = t("audioSearchPlaceholder");
       audioSearchInput.setAttribute("aria-label", t("audioSearchAria"));
     }
+    const audioExplorerTitle = document.getElementById("audio-explorer-title");
+    if (audioExplorerTitle) audioExplorerTitle.textContent = t("hudExploreRadio");
+    const audioWidgetBtn = document.getElementById("audio-widget-explorer");
+    if (audioWidgetBtn) audioWidgetBtn.setAttribute("aria-label", t("hudExploreRadio"));
     // Estados iniciales de los mandos Zwift (solo si aún muestran el texto por defecto)
     const defaultStatusTexts = ["Desconectado", "Disconnected", "Déconnecté"];
     for (const id of ["status-label-ZWIFT-LEFT", "status-label-ZWIFT-RIGHT", "status-label-ZWIFT-CLICK"]) {

@@ -340,9 +340,9 @@ export function renderWorkoutLibrary(filter = 'all', onSelectWorkout, onDeleteWo
     container.innerHTML = `
       <div class="empty-state-card glass-card" style="padding: 40px; text-align: center; color: var(--text-secondary);">
         <div style="font-size: 38px; margin-bottom: 12px;">📂</div>
-        <h3 style="color: white; margin-bottom: 8px;">No hay entrenamientos en esta categoría</h3>
+        <h3 style="color: white; margin-bottom: 8px;">${t("noWorkoutsCategory")}</h3>
         <p style="font-size: 14px; max-width: 460px; margin: 0 auto 20px;">
-          Importa tu propio archivo <strong>.zwo</strong> (de Zwift / TrainingPeaks) o <strong>.erg</strong> para empezar.
+          ${t("importWorkoutHint")}
         </p>
       </div>
     `;
@@ -362,9 +362,9 @@ export function renderWorkoutLibrary(filter = 'all', onSelectWorkout, onDeleteWo
           <div class="workout-item-header">
             <div class="workout-item-title-group">
               <span class="workout-item-badge ${isPreset ? 'badge-preset' : 'badge-user'}">
-                ${isPreset ? '⭐ Predefinido' : '👤 Personalizado'}
+                ${isPreset ? t("badgePreset") : t("badgeCustom")}
               </span>
-              ${isSelected ? '<span class="workout-item-selected-label">✓ Seleccionado para entrenar</span>' : ''}
+              ${isSelected ? '<span class="workout-item-selected-label">' + t("selectedForTraining") + '</span>' : ''}
               <h3 class="workout-item-name">${escapeHtml(w.name)}</h3>
             </div>
             <span class="workout-item-duration">⏱️ ${durStr}</span>
@@ -374,31 +374,31 @@ export function renderWorkoutLibrary(filter = 'all', onSelectWorkout, onDeleteWo
             ${svgThumb}
           </div>
 
-          <p class="workout-item-desc">${escapeHtml(w.description || 'Entrenamiento estructurado ERG')}</p>
+          <p class="workout-item-desc">${escapeHtml(w.description || t("structuredErgFallback"))}</p>
 
           <div class="workout-item-tools">
               ${
                 !isPreset
-                  ? `<button class="btn btn-dark btn-sm btn-delete-workout" data-delete-id="${escapeHtml(w.id)}" title="Eliminar entrenamiento" aria-label="Eliminar entrenamiento">🗑️</button>`
+                  ? `<button class="btn btn-dark btn-sm btn-delete-workout" data-delete-id="${escapeHtml(w.id)}" title="${t("deleteWorkoutTitle")}" aria-label="${t("deleteWorkoutTitle")}">🗑️</button>`
                   : ''
               }
               ${
                 !isPreset && typeof onExportWorkout === 'function'
-                  ? `<button class="btn btn-dark btn-sm btn-export-workout" data-workout-id="${escapeHtml(w.id)}" title="Exportar como archivo ZWO">.zwo</button>`
+                  ? `<button class="btn btn-dark btn-sm btn-export-workout" data-workout-id="${escapeHtml(w.id)}" title="${t("exportZwoTitle")}">.zwo</button>`
                   : ''
               }
               ${
                 !isPreset && typeof onEditWorkout === 'function'
-                  ? `<button class="btn btn-dark btn-sm btn-edit-workout" data-workout-id="${escapeHtml(w.id)}" title="Editar entrenamiento">Editar</button>`
+                  ? `<button class="btn btn-dark btn-sm btn-edit-workout" data-workout-id="${escapeHtml(w.id)}" title="${t("editWorkoutTitle")}">${t("editBtn")}</button>`
                   : ''
               }
-              <button class="btn btn-dark btn-sm btn-copy-workout" data-workout-id="${escapeHtml(w.id)}" title="Crear una copia editable">Copiar</button>
+              <button class="btn btn-dark btn-sm btn-copy-workout" data-workout-id="${escapeHtml(w.id)}" title="${t("copyEditableTitle")}">${t("copyBtn")}</button>
           </div>
 
           <div class="workout-item-footer">
-            <span class="workout-item-meta">${stepCount} bloques · FTP ${userFtp} W</span>
+            <span class="workout-item-meta">${t("workoutMeta", { count: stepCount, ftp: userFtp })}</span>
             <button class="btn btn-primary btn-sm btn-select-workout" data-workout-id="${escapeHtml(w.id)}">
-              ${isSelected ? 'Preparar sesión ➔' : 'Seleccionar ➔'}
+              ${isSelected ? t("prepareSessionBtn") : t("selectBtn")}
             </button>
           </div>
         </div>
