@@ -413,12 +413,12 @@ function updateWorkoutErgHud(workoutStatus) {
 
   const step = workoutStatus.step || {};
   const stepTypeLabel = {
-    warmup: "Calentamiento",
-    steady: "Sostenido",
-    interval: "Intervalo",
-    ramp: "Rampa",
-    cooldown: "Recuperación",
-  }[step.type] || "Bloque";
+    warmup: t("hudWarmup"),
+    steady: t("stepSteady"),
+    interval: t("stepInterval"),
+    ramp: t("stepRamp"),
+    cooldown: t("stepRecovery"),
+  }[step.type] || t("stepBlock");
 
   const stepTag = document.getElementById("workout-step-tag");
   const stepCounter = document.getElementById("workout-step-counter");
@@ -438,7 +438,7 @@ function updateWorkoutErgHud(workoutStatus) {
   const timelineContainer = document.getElementById("workout-timeline-container");
 
   if (stepTag) stepTag.textContent = stepTypeLabel;
-  if (stepCounter) stepCounter.textContent = `Bloque ${workoutStatus.stepIndex || 1} de ${workoutStatus.totalSteps || 1}`;
+  if (stepCounter) stepCounter.textContent = t("blockCounter", { current: workoutStatus.stepIndex || 1, total: workoutStatus.totalSteps || 1 });
   if (countdown) countdown.textContent = formatWorkoutTimer(workoutStatus.stepRemaining || 0);
 
   const progressValue = step.durationSeconds > 0 ? Math.min(100, Math.max(0, ((step.durationSeconds - (workoutStatus.stepRemaining || 0)) / step.durationSeconds) * 100)) : 0;
@@ -1010,6 +1010,23 @@ document.addEventListener("DOMContentLoaded", async () => {
           el.textContent = t(key);
         }
       }
+    }
+    // Títulos y leyenda de la línea de tiempo (divs y spans con hijos)
+    const timelineTitles = [
+      ["#screen-workout .workout-next-title", t("hudNextBlock")],
+      ["#screen-workout .workout-bias-title", t("hudIntensity")],
+    ];
+    for (const [selector, text] of timelineTitles) {
+      const el = document.querySelector(selector);
+      if (el) el.textContent = text;
+    }
+    const timelineLegend = document.querySelector("#screen-workout .workout-timeline-legend");
+    if (timelineLegend) {
+      timelineLegend.setAttribute("aria-label", t("chartLegendAria"));
+      timelineLegend.querySelectorAll(":scope > span").forEach((span, i) => {
+        const textNode = [...span.childNodes].find((n) => n.nodeType === 3 && n.nodeValue.trim());
+        if (textNode) textNode.nodeValue = i === 0 ? t("hudTarget") : t("hudRealPower");
+      });
     }
     // Etiquetas del reloj y títulos de los botones de marcha
     document.querySelectorAll("#screen-workout .clock-label").forEach((el) => {
