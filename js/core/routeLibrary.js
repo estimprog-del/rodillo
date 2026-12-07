@@ -498,7 +498,7 @@ export async function loadSavedRouteInSessionModal(button) {
     state.routeOriginalTotalKm = null;
     const label = document.getElementById('gpx-filename-label');
     if (label) label.textContent = 'Ruta cargada: ' + routeName;
-    setStatus('Ruta "' + routeName + '" cargada correctamente.');
+    setStatus(t("routeLoadedOk", { name: routeName }));
     if (typeof window.updateRouteSegmentControls === 'function') {
       window.updateRouteSegmentControls();
     }

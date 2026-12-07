@@ -52,7 +52,7 @@
             src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="
             crossorigin="anonymous"
         ></script>
-      <script type="module" crossorigin src="/rodillo/assets/index-Bm0HfSER.js"></script>
+      <script type="module" crossorigin src="/rodillo/assets/index-DzV79Q7Z.js"></script>
       <link rel="stylesheet" crossorigin href="/rodillo/assets/index-DXN0eBv7.css">
     </head>
     <body>
@@ -2418,16 +2418,16 @@
                     </div>
 
                     <div class="route-modal-section" id="route-segment-section" style="display: none;">
-                        <div class="route-modal-section-title">
+                        <div class="route-modal-section-title" id="route-segment-title">
                             Seleccionar Tramo de la Ruta (Opcional)
                         </div>
                         <div class="route-segment-badge" id="route-segment-badge" style="background: rgba(255, 255, 255, 0.05); padding: 8px 12px; border-radius: 8px; font-size: 13px; color: var(--text-secondary); margin-bottom: 10px;">
-                            Ruta completa: <strong id="route-segment-orig-dist" style="color: white;">-- km</strong> • Desnivel: <strong id="route-segment-orig-elev" style="color: white;">+-- m</strong>
+                            <span id="segment-full-label">Ruta completa:</span> <strong id="route-segment-orig-dist" style="color: white;">-- km</strong> • <span id="segment-elev-label">Desnivel:</span> <strong id="route-segment-orig-elev" style="color: white;">+-- m</strong>
                         </div>
                         <!-- Interactive Elevation Profile Selector -->
                         <div class="route-segment-chart-wrapper" style="margin-bottom: 12px; position: relative;">
                             <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">
-                                <span>🖱️ Arrastra sobre el gráfico para recortar tramo</span>
+                                <span id="route-segment-hint">🖱️ Arrastra sobre el gráfico para recortar tramo</span>
                                 <span id="route-segment-chart-hover" style="color: var(--accent-blue); font-weight: 500;">0.0 km</span>
                             </div>
                             <div id="route-segment-svg-container" style="width: 100%; height: 95px; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--glass-border); border-radius: 8px; overflow: hidden; position: relative; touch-action: none; cursor: crosshair;">
@@ -2476,8 +2476,8 @@
                             <label for="route-warmup-toggle" style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; color: var(--text-primary); margin: 0;">
                                 <input type="checkbox" id="route-warmup-toggle" style="width: 17px; height: 17px; accent-color: #10b981; cursor: pointer;" />
                                 <div>
-                                    <div style="font-weight: 600;">⏱️ Añadir 5 min de calentamiento llano (0%)</div>
-                                    <div style="color: var(--text-secondary); font-size: 11px;">Rueda suave a 0% de pendiente antes de comenzar las subidas del tramo</div>
+                                    <div id="route-warmup-title" style="font-weight: 600;">⏱️ Añadir 5 min de calentamiento llano (0%)</div>
+                                    <div id="route-warmup-desc" style="color: var(--text-secondary); font-size: 11px;">Rueda suave a 0% de pendiente antes de comenzar las subidas del tramo</div>
                                 </div>
                             </label>
                         </div>
@@ -2485,8 +2485,8 @@
                             <label for="route-cooldown-toggle" style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; color: var(--text-primary); margin: 0;">
                                 <input type="checkbox" id="route-cooldown-toggle" style="width: 17px; height: 17px; accent-color: #10b981; cursor: pointer;" />
                                 <div>
-                                    <div style="font-weight: 600;">🧘 Añadir 5 min de enfriamiento llano (0%)</div>
-                                    <div style="color: var(--text-secondary); font-size: 11px;">Al terminar la ruta, rueda suave a 0% de pendiente durante 5 minutos</div>
+                                    <div id="route-cooldown-title" style="font-weight: 600;">🧘 Añadir 5 min de enfriamiento llano (0%)</div>
+                                    <div id="route-cooldown-desc" style="color: var(--text-secondary); font-size: 11px;">Al terminar la ruta, rueda suave a 0% de pendiente durante 5 minutos</div>
                                 </div>
                             </label>
                         </div>

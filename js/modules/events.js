@@ -641,13 +641,13 @@ export function bindEvents(handlers) {
             if (typeof window.refreshConnectionScreen === "function") {
                 window.refreshConnectionScreen();
             }
-            btn.textContent = "Activar Rodillo Virtual";
+            btn.textContent = t("activateVirtualRoller");
             btn.className = "btn btn-secondary";
             document.getElementById("virtual-trainer-panel").style.display = "none";
           } else {
             const weight = state.currentUser ? state.currentUser.weight : 75.0;
             BleManager.startSimulator(weight);
-            btn.textContent = "Desactivar Rodillo Virtual";
+            btn.textContent = t("deactivateVirtualRoller");
             btn.className = "btn btn-danger";
             // No mostrar el panel aquí, se mostrará en enterWorkoutScreen
             document.getElementById("virtual-trainer-panel").style.display =

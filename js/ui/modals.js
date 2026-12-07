@@ -4,6 +4,7 @@ import { showToast } from "../modules/toast.js";
 import { resetAddUserAvatar, prepareEditUserAvatar } from "./userView.js";
 import { sliceRouteSegment } from "../core/routeLibrary.js";
 import { renderPowerZonesHtml } from "../core/workoutLibrary.js";
+import { t } from "../core/i18n.js";
 
 /**
  * UI Modal Manager
@@ -364,8 +365,8 @@ export function updateRouteSegmentControls() {
     if (summaryEl && preview) {
       const isFull = sKm <= 0.05 && eKm >= totalKm - 0.05;
       summaryEl.textContent = isFull
-        ? `Ruta completa: ${preview.segmentDistance.toFixed(1)} km • +${Math.round(preview.totalAscent)} m`
-        : `Tramo: ${preview.segmentDistance.toFixed(1)} km (Km ${preview.startKm.toFixed(1)} → ${preview.endKm.toFixed(1)}) • +${Math.round(preview.totalAscent)} m`;
+        ? t("segmentFullRoute", { km: preview.segmentDistance.toFixed(1), elev: Math.round(preview.totalAscent) })
+        : t("segmentSelected", { km: preview.segmentDistance.toFixed(1), start: preview.startKm.toFixed(1), end: preview.endKm.toFixed(1), elev: Math.round(preview.totalAscent) });
     }
   };
 
