@@ -846,7 +846,7 @@ export function bindEvents(handlers) {
         void (async () => {
           try {
             if (!file || typeof file.size !== 'number' || file.size > 100 * 1024 * 1024) {
-              throw new Error('El archivo de backup es demasiado grande (>100 MB) o no es válido.');
+              throw new Error(t("backupTooLarge"));
             }
             let workingFile = file;
             const rawText = await file.text();
@@ -858,7 +858,7 @@ export function bindEvents(handlers) {
                 plain = await decryptBackupJson(parsed, DEFAULT_BACKUP_PASSWORD);
               } catch (e) {
                 const password = window.prompt(
-                  "No se pudo descifrar con la clave por defecto. Introduce la contraseña (si el backup se cifró manualmente):",
+                  t("backupPasswordPrompt"),
                 );
                 if (password === null) return;
                 plain = await decryptBackupJson(parsed, password);
@@ -870,19 +870,19 @@ export function bindEvents(handlers) {
             const preview = await previewImportData(workingFile);
             const previewLines = Object.entries(preview)
               .map(([storeName, counts]) =>
-                `${storeName}: ${counts.incoming} incluidos, ${counts.overwrites} se reemplazarán, ${counts.additions} se añadirán`)
+                t("backupPreviewLine", { store: storeName, incoming: counts.incoming, overwrites: counts.overwrites, additions: counts.additions }))
               .join("\n");
             const downloadCurrentBackup = confirm(
-              "Antes de restaurar, ¿quieres descargar una copia de los datos actuales como protección?",
+              t("backupDownloadCurrent"),
             );
             if (downloadCurrentBackup && !(await startBackupDownload())) return;
             const confirmed = confirm(
-              `Vista previa de restauración:\n${previewLines}\n\nLos registros con el mismo ID se reemplazarán; los nuevos se añadirán. Los registros que no estén en el archivo se conservarán. ¿Continuar?`,
+              t("backupPreviewConfirm", { lines: previewLines }),
             );
             if (confirmed) await importAllData(workingFile);
           } catch (error) {
             console.error("No se pudo preparar la restauración del backup:", error);
-            alert(`No se pudo preparar la restauración: ${error.message}`);
+            alert(t("backupPrepareFailed", { error: error.message }));
           }
         })();
       }
@@ -894,7 +894,7 @@ export function bindEvents(handlers) {
     formatBackupStatus(event.detail);
     const summaryStatus = document.getElementById("session-save-status");
     if (summaryStatus) {
-      summaryStatus.textContent = `Descarga iniciada: ${event.detail.filename}. Comprueba la carpeta de descargas del navegador.`;
+      summaryStatus.textContent = t("backupDownloadStarted", { file: event.detail.filename });
     }
   });
 }

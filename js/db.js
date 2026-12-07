@@ -1,5 +1,6 @@
 /* db.js - IndexedDB Manager for RodilloInt Web */
 import { sanitizeName } from "./utils/sanitize.js";
+import { t } from "./core/i18n.js";
 import { encryptBackupJson, DEFAULT_BACKUP_PASSWORD } from "./utils/backupCrypto.js";
 
 const DB_NAME = 'RodilloIntDB';
@@ -854,7 +855,7 @@ export async function importAllData(file) {
         }
       });
     }
-    alert("Backup restaurado correctamente. Recargando...");
+    alert(t("backupRestoredOk"));
     location.reload();
     return true;
   } catch (err) {
