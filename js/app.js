@@ -716,6 +716,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       "summary-download-heading": t("summaryDownloadData"),
       "summary-download-desc": t("summaryDownloadDesc"),
       "btn-summary-backup": t("downloadFullBackup"),
+      "summary-route-note": t("summaryRouteNote"),
     };
     for (const [id, text] of Object.entries(textTargets)) {
       const el = document.getElementById(id);

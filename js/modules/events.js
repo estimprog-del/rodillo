@@ -58,12 +58,12 @@ async function populateBackupSessionPicker() {
   if (!select) return;
   const sessions = await DbManager.getAllSessions();
   const selectedValue = select.value;
-  select.replaceChildren(new Option("Selecciona una sesión", ""));
+  select.replaceChildren(new Option(t("selectSessionOption"), ""));
   sessions
     .sort((a, b) => Number(b.startTime) - Number(a.startTime))
     .forEach((session) => {
       const date = new Date(session.startTime).toLocaleString("es-ES");
-      const label = `${date} · ${session.routeName || session.gpxPath || "Sesión manual"} · ${Number(session.totalDistance || 0).toFixed(2)} km`;
+      const label = `${date} · ${session.routeName || session.gpxPath || t("modeManualLabel")} · ${Number(session.totalDistance || 0).toFixed(2)} km`;
       select.add(new Option(label, String(session.id)));
     });
   if (selectedValue && [...select.options].some((option) => option.value === selectedValue)) {
@@ -74,14 +74,14 @@ async function populateBackupSessionPicker() {
 async function startBackupDownload(options = {}) {
   try {
     const unencrypted = window.confirm(
-      "¿Exportar el backup SIN cifrar?\n\nAceptar = sin cifrar (legible)\nCancelar = cifrado por defecto",
+      t("backupEncryptPrompt"),
     );
     const status = await exportAllData({ ...options, unencrypted });
     formatBackupStatus(status);
     return status;
   } catch (error) {
     console.error("No se pudo iniciar la descarga del backup:", error);
-    alert(`No se pudo generar el backup: ${error.message}`);
+    alert(t("backupGenerateFailed", { error: error.message }));
     return null;
   }
 }
