@@ -28,73 +28,145 @@
       p, li { color: #d1d5db; }
       a { color: #10b981; }
       .muted { color: #9ca3af; font-size: 13px; }
+      table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+      th, td { border: 1px solid rgba(255,255,255,0.12); padding: 6px 8px; text-align: left; }
+      th { background: rgba(255,255,255,0.05); }
     </style>
   </head>
   <body>
     <main>
       <h1>Política de privacidad</h1>
-      <p class="muted">Última actualización: 2026</p>
+      <p class="muted">Última actualización: diciembre de 2026</p>
 
       <p>
-        RodilloInt ("la aplicación") es una aplicación web para entrenamiento en interior.
-        Esta política describe cómo se tratan los datos cuando usas la aplicación en
+        RodilloInt ("la aplicación", "nosotros") es una aplicación web para entrenamiento
+        en interior con rodillo y sensores de ciclismo, disponible en
         <a href="https://estimprog-del.github.io/rodillo/">https://estimprog-del.github.io/rodillo/</a>.
+        Esta política describe qué datos trata la aplicación, para qué, dónde se guardan y
+        cómo puedes controlarlos.
       </p>
 
-      <h2>1. Datos guardados en tu navegador</h2>
+      <h2>1. Datos que trata la aplicación</h2>
+      <table>
+        <tr><th>Categoría</th><th>Ejemplos</th><th>Dónde se guarda</th></tr>
+        <tr>
+          <td>Perfiles de usuario</td>
+          <td>Nombre, peso, FTP, frecuencia cardíaca máxima, edad, altura, avatar</td>
+          <td>IndexedDB de tu navegador</td>
+        </tr>
+        <tr>
+          <td>Datos de entrenamiento</td>
+          <td>Sesiones, telemetría (potencia, cadencia, pulso, velocidad), resúmenes, récords</td>
+          <td>IndexedDB de tu navegador</td>
+        </tr>
+        <tr>
+          <td>Rutas y entrenamientos</td>
+          <td>Archivos GPX/TCX y entrenamientos ZWO/ERG/MRC que importas o guardas</td>
+          <td>IndexedDB de tu navegador</td>
+        </tr>
+        <tr>
+          <td>Preferencias</td>
+          <td>Idioma, diseño, marchas virtuales, configuración de audio y sensores</td>
+          <td>localStorage de tu navegador</td>
+        </tr>
+        <tr>
+          <td>Cuenta Google (opcional)</td>
+          <td>Tu correo y el acceso a la carpeta appDataFolder de tu Drive, solo si conectas Google Drive</td>
+          <td>Google (tu cuenta)</td>
+        </tr>
+      </table>
       <p>
-        Los perfiles, entrenamientos, telemetría, preferencias y rutas personales se
-        guardan en el almacenamiento local del navegador (IndexedDB y localStorage).
-        No se envían a nuestros servidores. Puedes borrarlos limpiando los datos del
-        sitio o descargando un backup desde Ajustes.
+        Los datos deportivos y de perfil se guardan <strong>únicamente en tu navegador</strong>
+        y no se envían a nuestros servidores. Puedes borrarlos limpiando los datos del sitio o
+        eliminando el perfil dentro de la app.
       </p>
 
-      <h2>2. Servicios de terceros</h2>
+      <h2>2. Para qué se usan</h2>
       <ul>
-        <li>
-          <strong>Google Analytics (opcional):</strong> medición de uso, solo si la
-          aceptas en el banner de consentimiento.
-        </li>
-        <li>
-          <strong>Google AdSense:</strong> muestra anuncios. Google y sus socios
-          pueden usar cookies y tecnologías similares para mostrar anuncios
-          personalizados o no personalizados según tu consentimiento.
-        </li>
-        <li>
-          <strong>MapTiler / OpenStreetMap:</strong> mapas y recursos asociados.
-        </li>
-        <li>
-          <strong>Ably:</strong> transmisión de órdenes del mando remoto (solo si lo usas).
-        </li>
-        <li>
-          <strong>Google Drive (opcional):</strong> backup/restauración en tu propia cuenta.
-        </li>
+        <li>Mostrar tu perfil y tus estadísticas de entrenamiento.</li>
+        <li>Calcular zonas de potencia, TSS, NP, adherencia y récords.</li>
+        <li>Simular rutas y controlar la resistencia del rodillo (Bluetooth).</li>
+        <li>Recordar tus preferencias (idioma, pantalla, sensores).</li>
+        <li>Sincronizar backups con tu Google Drive, solo si lo conectas.</li>
       </ul>
 
-      <h2>3. Cookies y consentimiento</h2>
+      <h2>3. Servicios de terceros</h2>
+      <ul>
+        <li>
+          <strong>Google Analytics (opcional):</strong> medición de uso anónima; solo se
+          activa si la aceptas en el banner de consentimiento.
+        </li>
+        <li>
+          <strong>Google AdSense:</strong> muestra anuncios. Google y sus socios pueden usar
+          cookies y tecnologías similares para mostrar anuncios personalizados o no
+          personalizados según tu consentimiento.
+        </li>
+        <li>
+          <strong>MapTiler / OpenStreetMap:</strong> reciben solicitudes para cargar los mapas
+          cuando se muestra un mapa.
+        </li>
+        <li>
+          <strong>Ably:</strong> transmite las órdenes del mando remoto entre tus dispositivos
+          (solo si usas esa función).
+        </li>
+        <li>
+          <strong>Google Drive (opcional):</strong> backup y restauración en tu propia cuenta.
+        </li>
+      </ul>
       <p>
-        La aplicación implementa Google Consent Mode v2. Por defecto, el
-        almacenamiento de anuncios y analítica está denegado en la Unión Europea,
-        Reino Unido y Suiza hasta que elijas en el banner. Puedes cambiar tu
-        elección en cualquier momento desde Información → Privacidad.
+        No vendemos ni compartimos tus datos con terceros para fines ajenos a los descritos.
       </p>
 
-      <h2>4. Tus derechos</h2>
+      <h2>4. Cookies y consentimiento</h2>
       <p>
-        Puedes acceder, corregir o eliminar tus datos borrando los datos del sitio
-        o mediante las opciones de Ajustes. Para consultas sobre privacidad:
+        La aplicación implementa Google Consent Mode v2. Por defecto, el almacenamiento de
+        anuncios y analítica está denegado en la Unión Europea, Reino Unido y Suiza hasta que
+        elijas en el banner. Puedes cambiar tu elección en cualquier momento desde
+        Información → Privacidad. La app no usa cookies propias más allá del almacenamiento
+        local necesario para funcionar.
+      </p>
+
+      <h2>5. Conservación</h2>
+      <p>
+        Tus datos permanecen en tu navegador hasta que los borres: eliminando el perfil,
+        limpiando los datos del sitio o desinstalando la app. Los backups que descargues o
+        subas a Drive quedan bajo tu control. Los datos de analítica y publicidad se
+        conservan según las políticas de Google.
+      </p>
+
+      <h2>6. Seguridad</h2>
+      <p>
+        La comunicación con los servicios externos usa HTTPS. Los backups completos pueden
+        cifrarse; si decides exportarlos sin cifrar, son legibles por cualquiera que los
+        posea. Guárdalos en un lugar seguro y no los compartas.
+      </p>
+
+      <h2>7. Tus derechos</h2>
+      <p>
+        Puedes acceder, corregir o eliminar tus datos directamente desde la app (perfil y
+        Ajustes) o borrando los datos del sitio. Si resides en la UE/EEE, tienes derecho a
+        solicitar información, rectificación o supresión escribiendo a
         <a href="mailto:estimprog@gmail.com">estimprog@gmail.com</a>.
       </p>
 
-      <h2>5. Contacto</h2>
+      <h2>8. Menores</h2>
+      <p>
+        La aplicación no está dirigida a menores de 14 años y no recopila datos de forma
+        consciente de niños.
+      </p>
+
+      <h2>9. Cambios en esta política</h2>
+      <p>
+        Esta política puede actualizarse. La versión vigente estará siempre disponible en
+        esta misma URL.
+      </p>
+
+      <h2>10. Contacto</h2>
       <p>
         Responsable: RodilloInt. Correo:
         <a href="mailto:estimprog@gmail.com">estimprog@gmail.com</a>.
-      </p>
-
-      <p class="muted">
-        Esta política puede actualizarse. La versión vigente está disponible en esta
-        misma URL.
+        Consulta también las
+        <a href="terminos.html">Condiciones del servicio</a>.
       </p>
     </main>
   </body>
