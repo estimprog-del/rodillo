@@ -6,6 +6,7 @@
  */
 
 import * as raceDirector from "./raceDirector.js";
+import { t } from "../core/i18n.js";
 
 const LANG_PREF_KEY = "rodilloint_language"; // lenguaje futuro de la app
 
@@ -37,7 +38,7 @@ function populateVoiceDropdown(force = false) {
   select.innerHTML = "";
   const def = document.createElement("option");
   def.value = "";
-  def.textContent = "Automático (español)";
+  def.textContent = t("voice.automatic");
   select.appendChild(def);
   if (voices.length > 0 || force) {
     for (const v of voices) {

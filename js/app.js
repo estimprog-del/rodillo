@@ -646,6 +646,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       "btn-show-import-user": t("importProfile"),
       "btn-trigger-import-backup": t("restoreBackup"),
       "btn-logout": t("logout"),
+      "mode-route-start": t("startLabel"),
+      "mode-manual-start": t("startLabel"),
+      "mode-erg-start": t("chooseWorkoutLabel"),
+      "mode-traditional-start": t("startLabel"),
+      "btn-open-saved-routes": t("savedRoutesLabel"),
       "start-info-line": t("startInfoLine"),
       "mode-route-desc": t("modeRouteDesc"),
       "mode-manual-desc": t("modeManualDesc"),
@@ -846,6 +851,65 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.querySelectorAll("#modal-zwift-click .zwift-click-press-label").forEach((el, i) => {
       if (pressLabels[i]) el.textContent = pressLabels[i];
     });
+    // Ventana de Ajustes: labels con atributo "for"
+    const settingsFieldLabels = {
+      "setting-map-orientation": t("mapOrientationLabel"),
+      "setting-workout-layout": t("workoutLayoutLabel"),
+      "setting-start-on-movement": t("startOnMovement"),
+      "setting-session-safety-notice": t("safetyNoticeLabel"),
+      "setting-ghost-enabled": t("ghostLabel"),
+      "setting-virtual-gears-enabled": t("virtualGearsLabel"),
+      "setting-initial-virtual-gear": t("initialGearLabel"),
+      "setting-virtual-chainring": t("chainringLabel"),
+      "setting-virtual-cog": t("cogLabel"),
+      "setting-virtual-slope-min": t("slopeMinLabel"),
+      "setting-virtual-slope-max": t("slopeMaxLabel"),
+      "setting-descent-sim-threshold": t("descentThresholdLabel"),
+    };
+    for (const [forAttr, text] of Object.entries(settingsFieldLabels)) {
+      const label = document.querySelector(`#modal-settings label[for="${forAttr}"]`);
+      if (label) label.textContent = text;
+    }
+    // Labels sin "for" que preceden a su control
+    const setPrevLabel = (inputId, text) => {
+      const input = document.getElementById(inputId);
+      const label = input?.previousElementSibling;
+      if (label && label.tagName === "LABEL") label.textContent = text;
+    };
+    setPrevLabel("setting-map-type", t("mapDefaultLabel"));
+    setPrevLabel("setting-font-scale", t("hudFontLabel"));
+    setPrevLabel("btn-group-smoothing", t("smoothingLabel"));
+    setPrevLabel("setting-power-zones", t("zonesLabel"));
+    setPrevLabel("setting-countdown-duration", t("countdownLabel"));
+    // Label del factor de realismo (contiene el valor en un span)
+    const realismLabelEl = document.getElementById("setting-realism")?.previousElementSibling;
+    if (realismLabelEl && realismLabelEl.childNodes[0]) {
+      realismLabelEl.childNodes[0].nodeValue = t("realismLabel") + " (";
+    }
+    // Opciones de los selects de Ajustes
+    const settingsOptions = [
+      ["#setting-map-orientation option[value='NORTE']", t("mapNorth")],
+      ["#setting-map-orientation option[value='RUTA']", t("mapRoute")],
+      ["#setting-workout-layout option[value='auto']", t("layoutAuto")],
+      ["#setting-workout-layout option[value='horizontal-1']", t("layoutH1")],
+      ["#setting-workout-layout option[value='horizontal-2']", t("layoutH2")],
+      ["#setting-workout-layout option[value='vertical-1']", t("layoutV1")],
+      ["#setting-workout-layout option[value='vertical-2']", t("layoutV2")],
+    ];
+    for (const [selector, text] of settingsOptions) {
+      const el = document.querySelector(selector);
+      if (el) el.textContent = text;
+    }
+    // Nota de referencia del Zwift Cog
+    const cogRef = [...document.querySelectorAll("#modal-settings small")].find(
+      (el) =>
+        el.dataset.i18nKey === "cogReference" ||
+        (el.textContent || "").trim().startsWith("Referencia real")
+    );
+    if (cogRef) {
+      cogRef.dataset.i18nKey = "cogReference";
+      cogRef.textContent = t("cogReference");
+    }
     // Avisos de compatibilidad (Conexiones)
     const warningQueries = [
       ["#bluetooth-support-warning h3", t("webbleWarningTitle")],
