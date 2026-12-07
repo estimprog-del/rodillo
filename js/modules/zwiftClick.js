@@ -438,28 +438,28 @@ const ACTION_HANDLERS = {
     const before = state.virtualGear;
     callWindow("changeVirtualGear", 1);
     if (!silent && !state.isSessionActive && state.virtualGear !== before) {
-      showToast(`Marcha ${state.virtualGear}`, "info", 800);
+      showToast(t("gearChanged", { gear: state.virtualGear }), "info", 800);
     }
   },
   gear_down: ({ silent } = {}) => {
     const before = state.virtualGear;
     callWindow("changeVirtualGear", -1);
     if (!silent && !state.isSessionActive && state.virtualGear !== before) {
-      showToast(`Marcha ${state.virtualGear}`, "info", 800);
+      showToast(t("gearChanged", { gear: state.virtualGear }), "info", 800);
     }
   },
   gear_up_continuous: ({ silent } = {}) => {
     const before = state.virtualGear;
     callWindow("changeVirtualGear", 1);
     if (!silent && !state.isSessionActive && state.virtualGear !== before) {
-      showToast(`Marcha ${state.virtualGear}`, "info", 800);
+      showToast(t("gearChanged", { gear: state.virtualGear }), "info", 800);
     }
   },
   gear_down_continuous: ({ silent } = {}) => {
     const before = state.virtualGear;
     callWindow("changeVirtualGear", -1);
     if (!silent && !state.isSessionActive && state.virtualGear !== before) {
-      showToast(`Marcha ${state.virtualGear}`, "info", 800);
+      showToast(t("gearChanged", { gear: state.virtualGear }), "info", 800);
     }
   },
 

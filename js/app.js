@@ -974,6 +974,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         ["Pulso máximo", "hudMaxHr"],
         ["Desnivel", "hudElevationTotal"],
         ["Calorías", "hudCalories"],
+        ["Prox 500m", "hudNext500"],
+        ["Faltan", "hudToGo"],
+        ["⏹ Finalizar", "hudFinishBtn"],
+        ["− Marcha", "gearMinus"],
+        ["+ Marcha", "gearPlus"],
       ];
       const hudCandidates = [...workoutRoot.querySelectorAll("span, label, h3, h4, h5, summary, button")];
       const hudNorm = (node) => (node.textContent || "").replace(/\s+/g, " ").trim();
@@ -988,6 +993,19 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
       }
     }
+    // Etiquetas del reloj y títulos de los botones de marcha
+    document.querySelectorAll("#screen-workout .clock-label").forEach((el) => {
+      const cur = (el.textContent || "").trim();
+      if (!el.dataset.i18nKey) {
+        if (cur === "HORA") el.dataset.i18nKey = "hudClockHour";
+        else if (cur === "SESIÓN") el.dataset.i18nKey = "hudSessionLabel";
+      }
+      if (el.dataset.i18nKey) el.textContent = t(el.dataset.i18nKey);
+    });
+    const gearDownBtn = document.getElementById("btn-gear-down");
+    if (gearDownBtn) gearDownBtn.title = t("hudGearDown");
+    const gearUpBtn = document.getElementById("btn-gear-up");
+    if (gearUpBtn) gearUpBtn.title = t("hudGearUp");
     // Ventana de Ajustes: labels con atributo "for"
     const settingsFieldLabels = {
       "setting-map-orientation": t("mapOrientationLabel"),
@@ -1114,7 +1132,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const vgQueries = [
       ["#modal-virtual-gear-setup .privacy-eyebrow", t("vgEyebrow")],
       ["#virtual-gear-setup-title", t("vgTitle")],
-      ["#modal-virtual-gear-setup p:nth-of-type(1)", t("vgBody")],
+      ["#modal-virtual-gear-setup .privacy-content > p:nth-of-type(1)", t("vgBody")],
       ["#vg-setup-error", t("vgError")],
       ["#btn-vg-setup-cancel", t("cancelBtn")],
       ["#btn-vg-setup-confirm", t("safetyContinue")],
@@ -3185,7 +3203,7 @@ async function stopSessionFlow(options = {}) {
 
   if (!options.skipConfirm) {
     const confirmStop = await showConfirm(
-      "¿Quieres finalizar y guardar el entrenamiento actual?",
+      t("confirmFinishWorkout"),
     );
     if (!confirmStop) return;
   }

@@ -72,7 +72,7 @@ function dismissToast(toast) {
  * @param {"danger"|"primary"} confirmStyle  Estilo del botón
  * @returns {Promise<boolean>}
  */
-export function showConfirm(message, confirmText = "Aceptar", confirmStyle = "danger") {
+export function showConfirm(message, confirmText = t("acceptBtn"), confirmStyle = "danger") {
   const text = typeof message === "string" ? t(message) : message;
   const resolvedConfirmText = typeof confirmText === "string" ? t(confirmText) : confirmText;
   return new Promise((resolve) => {
@@ -83,7 +83,7 @@ export function showConfirm(message, confirmText = "Aceptar", confirmStyle = "da
       `<div class="toast-confirm-box" role="dialog" aria-modal="true">` +
         `<p class="toast-confirm-message">${escapeToastHtml(text)}</p>` +
         `<div class="toast-confirm-actions">` +
-          `<button class="toast-btn toast-btn-cancel">Cancelar</button>` +
+          `<button class="toast-btn toast-btn-cancel">${t("cancelBtn")}</button>` +
           `<button class="toast-btn toast-btn-confirm toast-btn-${confirmStyle}">${escapeToastHtml(resolvedConfirmText)}</button>` +
         `</div>` +
       `</div>`;
@@ -119,7 +119,7 @@ let noticeQueue = Promise.resolve();
  * @param {"primary"|"warning"|"danger"} style  Estilo del botón
  * @returns {Promise<boolean>}
  */
-export function showNotice(message, buttonText = "Aceptar", style = "primary") {
+export function showNotice(message, buttonText = t("acceptBtn"), style = "primary") {
   const text = typeof message === "string" ? t(message) : message;
   const resolvedButtonText = typeof buttonText === "string" ? t(buttonText) : buttonText;
   const display = () =>

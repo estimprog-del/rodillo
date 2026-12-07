@@ -6,6 +6,8 @@
  * The table adds two low gears for steep MTB/gravel climbs and six high gears
  * for road speed on top of the original compact 2x drivetrain.
  */
+import { t } from "../core/i18n.js";
+
 export const REAL_SEQUENTIAL_GEARS = Object.freeze([
   { label: "30x38", ratio: 0.79 },
   { label: "30x34", ratio: 0.88 },
@@ -128,7 +130,7 @@ export function formatVirtualGearLines(gear, chainring = null, cog = null) {
   const selectedGear = clampVirtualGear(gear);
   const ref = formatVirtualGearReference(chainring, cog);
   return {
-    number: `Marcha ${selectedGear} / ${VIRTUAL_GEAR_COUNT}`,
+    number: t("gearNumber", { gear: selectedGear, total: VIRTUAL_GEAR_COUNT }),
     ratio: ref ? `Ref. ${ref}` : "",
   };
 }
