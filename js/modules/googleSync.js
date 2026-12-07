@@ -2,6 +2,7 @@ import { state, saveStateToLocalStorage } from "./state.js";
 import { showToast, showConfirm } from "./toast.js";
 import { DbManager } from "../db.js";
 import { encryptBackupJson, decryptBackupJson, isEncryptedBackup, DEFAULT_BACKUP_PASSWORD } from "../utils/backupCrypto.js";
+import { t } from "../core/i18n.js";
 import { loadProfilesGrid, selectUser } from "../ui/userView.js";
 
 // Client ID por defecto (público, restringido por origen en Google Cloud Console).
@@ -451,7 +452,7 @@ export async function pushToDrive({ silent = false } = {}) {
     let json;
     let backupDescription = "";
     if (!state.currentUser) {
-      if (!silent) showToast("Selecciona un perfil antes de subir el backup a Google Drive.", "warning");
+      if (!silent) showToast(t("googleSelectProfileFirst"), "warning");
       if (statusEl) statusEl.textContent = "Sin perfil seleccionado";
       if (indicator && !silent) indicator.textContent = "☁️";
       return;
@@ -506,7 +507,7 @@ export async function pushToDrive({ silent = false } = {}) {
     localStorage.setItem("rodilloint_last_google_sync", now);
     hasPendingChanges = false;
     updateStatusUI();
-    if (!silent) showToast("Backup subido a Google Drive correctamente.", "success");
+    if (!silent) showToast(t("googleBackupUploaded"), "success");
   } catch (error) {
     console.error("Error subiendo backup a Google Drive:", error);
     updateStatusUI();
@@ -529,12 +530,12 @@ export async function pullFromDrive({ silent = false } = {}) {
 
     const file = await findBackupFile();
     if (!file) {
-      if (!silent) showToast("No hay backup en Google Drive para esta cuenta.", "info");
+      if (!silent) showToast(t("googleNoBackup"), "info");
       updateStatusUI();
       return;
     }
 
-    if (!silent) showToast("Descargando backup de Google Drive...", "info");
+    if (!silent) showToast(t("googleSyncing"), "info");
     const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`);
     const text = await res.text();
 
@@ -551,7 +552,7 @@ export async function pullFromDrive({ silent = false } = {}) {
 
     await DbManager.mergeBackupData(parsed);
     updateStatusUI();
-    if (!silent) showToast("Backup fusionado desde Google Drive.", "success");
+    if (!silent) showToast(t("googleBackupMerged"), "success");
 
     // Recargar para refrescar estado en memoria
     setTimeout(() => location.reload(), 800);
@@ -777,12 +778,12 @@ export async function syncGoogleOnUserScreen(expectedEmail = null) {
               state.currentUser = updated;
             }
           } else {
-            showToast("No hay backup previo en Drive; se creará uno nuevo al guardar.", "info");
+            showToast(t("googleNoPrevBackup"), "info");
           }
         } catch (driveError) {
           console.warn("[GoogleSync] No se pudo sincronizar backup de Drive:", driveError.message);
           if (!driveError.message.includes("insufficientPermissions") && !driveError.message.includes("ACCESS_TOKEN_SCOPE_INSUFFICIENT")) {
-            showToast("No se pudo sincronizar el backup de Google Drive. Puedes conceder permisos desde Ajustes.", "warning");
+            showToast(t("googleSyncBackupFailed"), "warning");
           }
         }
 
@@ -880,7 +881,7 @@ export async function syncGoogleOnUserScreen(expectedEmail = null) {
           } catch (fallbackErr) {
             console.error("Error en fallback offline:", fallbackErr);
           }
-          showToast("No se pudo sincronizar con Google. Se intentará en segundo plano.", "warning");
+          showToast(t("googleSyncFailed"), "warning");
         } else {
           showToast(error?.message || "No se pudo sincronizar con Google.", "error");
         }
@@ -1080,7 +1081,7 @@ export async function initGoogleSync() {
     
     // Si el usuario cancela o escribe texto incorrecto, abortamos
     if (!confirmText || confirmText.trim().toUpperCase() !== "ELIMINAR") {
-      showToast("Eliminación cancelada. No se realizó ningún cambio.", "info");
+      showToast(t("googleDeleteCancelled"), "info");
       return;
     }
     
@@ -1102,15 +1103,15 @@ export async function initGoogleSync() {
     }
     
     // 3. Mostrar indicador de progreso
-    showToast("Eliminando datos de Google Drive...", "info");
+    showToast(t("googleDeleting"), "info");
     
     try {
       // 4. Localizar el archivo de backup
       const file = await findBackupFile();
       
       if (!file) {
-        showToast("No se encontró archivo de backup en Google Drive.", "info");
-        showToast("No había datos de usuario en Drive para eliminar.", "success");
+        showToast(t("googleBackupNotFound"), "info");
+        showToast(t("googleNoUserData"), "success");
         return;
       }
       
@@ -1137,7 +1138,7 @@ export async function initGoogleSync() {
       localStorage.removeItem("rodilloint_backup_encrypted");
       
       showToast("✅ Datos de Google Drive eliminados permanentemente.", "success");
-      showToast("Has sido desconectado de Google. Inicia sesión nuevamente si lo deseas.", "info");
+      showToast(t("googleDisconnectAgain"), "info");
       updateStatusUI();
       
     } catch (error) {
