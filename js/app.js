@@ -851,6 +851,37 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.querySelectorAll("#modal-zwift-click .zwift-click-press-label").forEach((el, i) => {
       if (pressLabels[i]) el.textContent = pressLabels[i];
     });
+    // Botón del Rodillo Virtual (conserva el estado activo/inactivo)
+    const simBtn = document.getElementById("btn-toggle-sim");
+    if (simBtn) {
+      const isActive = simBtn.className.includes("btn-danger");
+      simBtn.textContent = isActive ? t("deactivateVirtualRoller") : t("activateVirtualRoller");
+    }
+    // Modal de configuración de sesión de ruta
+    const routeModalQueries = [
+      ["#route-modal .route-modal-title", t("configureNewSession")],
+      ["#btn-trigger-gpx-pick", t("selectGpxFile")],
+      ["#btn-load-saved-route", t("loadSavedRoute")],
+      ["#route-modal label[for='realism-slider']", t("realismFactorLabel")],
+      ["#btn-modal-cancel", t("cancelBtn")],
+      ["#btn-modal-confirm", t("startSessionBtn")],
+    ];
+    for (const [selector, text] of routeModalQueries) {
+      const el = document.querySelector(selector);
+      if (el) el.textContent = text;
+    }
+    // El nombre de archivo solo se traduce si no hay archivo elegido
+    const gpxLabel = document.getElementById("gpx-filename-label");
+    if (gpxLabel) {
+      const current = (gpxLabel.textContent || "").trim();
+      const noFileTexts = [
+        "Ningún archivo seleccionado.",
+        "No file selected.",
+        "Aucun fichier sélectionné.",
+        "Nenhum arquivo selecionado.",
+      ];
+      if (noFileTexts.includes(current)) gpxLabel.textContent = t("noFileSelected");
+    }
     // Ventana de Ajustes: labels con atributo "for"
     const settingsFieldLabels = {
       "setting-map-orientation": t("mapOrientationLabel"),

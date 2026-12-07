@@ -23,6 +23,7 @@ import {
 import { DEFAULT_VIRTUAL_GEAR, clampVirtualGear } from "./virtualGears.js";
 import { isEncryptedBackup, decryptBackupJson, DEFAULT_BACKUP_PASSWORD } from "../utils/backupCrypto.js";
 import { showToast } from "./toast.js";
+import { t } from "../core/i18n.js";
 
 function formatBackupStatus(status) {
   const container = document.getElementById("backup-last-status");
@@ -703,7 +704,7 @@ export function bindEvents(handlers) {
           }
         } else {
           alert(
-            "Debes conectar al menos un sensor (Rodillo, Potencia o Velocidad) o activar el Rodillo Virtual para continuar.",
+            t("needSensorContinue"),
           );
         }
       }
