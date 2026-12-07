@@ -84,16 +84,16 @@ export function createSensorConnectionsController() {
 
     if (!status) return;
     if (!state.isSessionActive) {
-      status.textContent = "La señal de los sensores se comprueba durante la sesión.";
+      status.textContent = t("sensorSignalCheck");
       status.dataset.quality = "";
     } else if (staleSignals.length > 0) {
-      status.textContent = `Sin datos recientes: ${staleSignals.join(", ")}.`;
+      status.textContent = t("sensorNoRecentData", { list: staleSignals.join(", ") });
       status.dataset.quality = "warning";
     } else if (activeSignals.length > 0) {
-      status.textContent = `Señal correcta: ${activeSignals.join(", ")}.`;
+      status.textContent = t("sensorSignalOk", { list: activeSignals.join(", ") });
       status.dataset.quality = "good";
     } else {
-      status.textContent = "Sin sensores conectados; conecta sensores o activa el Rodillo Virtual.";
+      status.textContent = t("sensorNoneConnected");
       status.dataset.quality = "warning";
     }
   }
@@ -200,14 +200,14 @@ export function createSensorConnectionsController() {
       bleManager().connections.TRAINER.status === "DESCONECTADO" &&
       trainerLabel
     ) {
-      trainerLabel.textContent = `Último: ${lastTrainer} (pulsa Conectar)`;
+      trainerLabel.textContent = t("lastDevice", { name: lastTrainer });
     }
     if (
       lastHrm &&
       bleManager().connections.HRM.status === "DESCONECTADO" &&
       hrmLabel
     ) {
-      hrmLabel.textContent = `Último: ${lastHrm} (pulsa Conectar)`;
+      hrmLabel.textContent = t("lastDevice", { name: lastHrm });
     }
 
     syncDashboardSensorStatus();
@@ -255,7 +255,7 @@ export function createSensorConnectionsController() {
     const el = document.getElementById("ble-diag-permission");
     if (!el) return;
     if (!navigator.permissions?.query) {
-      el.textContent = "No consultable en este navegador";
+      el.textContent = t("notQueryable");
       return;
     }
     try {
@@ -267,7 +267,7 @@ export function createSensorConnectionsController() {
       };
       el.textContent = labels[status.state] || status.state;
     } catch {
-      el.textContent = "No consultable en este navegador";
+      el.textContent = t("notQueryable");
     }
   }
 
@@ -429,13 +429,13 @@ export function createSensorConnectionsController() {
     };
     const hintMap = {
       TRAINER:
-        "Si no aparece, pedalea unos segundos para despertar el rodillo.",
-      HRM: "Humedece las bandas del pulsómetro y acércalo al dispositivo.",
-      POWER: "Pedalea unos segundos para despertar el sensor de potencia.",
-      CSC: "Gira las bielas o la rueda para despertar el sensor.",
+        t("radarHintTrainer"),
+      HRM: t("radarHintHrm"),
+      POWER: t("radarHintPower"),
+      CSC: t("radarHintCsc"),
     };
     document.getElementById("radar-scan-title").textContent =
-      `Buscando ${labelMap[type]}...`;
+      t("radarSearching", { type: labelMap[type] });
     const hint = document.getElementById("radar-scan-hint");
     if (hint) hint.textContent = hintMap[type] || "";
     document.getElementById("radar-scan-overlay").className = "radar-overlay active";
