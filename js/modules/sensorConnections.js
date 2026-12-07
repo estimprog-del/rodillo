@@ -246,7 +246,7 @@ export function createSensorConnectionsController() {
       "ble-diag-last-error",
       lastBleError
         ? `${lastBleError.name}: ${lastBleError.message} (${lastBleError.at.toLocaleTimeString("es-ES")})`
-        : "Sin errores",
+        : t("noErrors"),
     );
     void refreshBlePermission();
   }
@@ -289,7 +289,7 @@ export function createSensorConnectionsController() {
       : "  CLICK_L: ?\n  CLICK_R: ?";
     const errorText = lastBleError
       ? `${lastBleError.name}: ${lastBleError.message} (${lastBleError.at.toLocaleString("es-ES")})`
-      : "Sin errores";
+      : t("noErrors");
     return [
       "RodilloInt · Diagnóstico Bluetooth",
       `Fecha: ${new Date().toLocaleString("es-ES")}`,

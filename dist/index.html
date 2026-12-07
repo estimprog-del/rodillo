@@ -52,7 +52,7 @@
             src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="
             crossorigin="anonymous"
         ></script>
-      <script type="module" crossorigin src="/rodillo/assets/index-C0tae55U.js"></script>
+      <script type="module" crossorigin src="/rodillo/assets/index-DZmVguH7.js"></script>
       <link rel="stylesheet" crossorigin href="/rodillo/assets/index-DXN0eBv7.css">
     </head>
     <body>
@@ -128,7 +128,7 @@
                         <div class="avatar-small" style="background: var(--accent-green); color: #ffffff;">G</div>
                         <button id="btn-open-user-profile-trigger" style="display:none"></button>
                         <div class="active-profile-details">
-                            <span class="active-profile-greeting">Hola,</span>
+                            <span class="active-profile-greeting" id="dashboard-greeting">Hola,</span>
                             <span
                                 class="active-profile-name"
                                 id="dashboard-user-name"
@@ -1550,7 +1550,7 @@
                         </div>
                     </div>
 
-                    <p class="sensor-list-note">
+                    <p class="sensor-list-note" id="zwift-note">
                         💡 <b>Mandos Zwift Click v2:</b> pulsa un botón en el mando para que anuncie y conéctalo.<br>
                         Son dos pucks BLE independientes: conecta el izquierdo y/o el derecho. Si un mando deja de responder tras un minuto, ábrelo una vez en Zwift ese día: el Click v2 se bloquea cada ~24 h.
                     </p>
@@ -3843,7 +3843,7 @@
 
   <footer class="dev-footer" style="text-align:center; padding: 1.5rem 0; border-top: 1px solid var(--glass-border); background: var(--bg-secondary);">
     <p style="margin: 0; color: var(--text-muted); font-size: 0.85rem;">
-      <a href="https://estimprog-del.github.io/web-personal/" target="_blank" rel="noopener noreferrer" style="color: var(--accent-blue); text-decoration: none;">🔗 Ver todas las apps de estimprog</a>
+      <a id="footer-apps-link" href="https://estimprog-del.github.io/web-personal/" target="_blank" rel="noopener noreferrer" style="color: var(--accent-blue); text-decoration: none;">🔗 Ver todas las apps de estimprog</a>
     </p>
   </footer>
     </body>

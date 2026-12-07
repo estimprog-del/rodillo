@@ -885,6 +885,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       ];
       if (noFileTexts.includes(current)) gpxLabel.textContent = t("noFileSelected");
     }
+    // Saludo, nota de Zwift, diagnóstico BLE y footer
+    const miscTargets = {
+      "dashboard-greeting": t("greetingHello"),
+      "btn-copy-ble-diag": t("copyReport"),
+      "footer-apps-link": t("footerApps"),
+    };
+    for (const [id, text] of Object.entries(miscTargets)) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+    const showAllDevicesSpan = document.querySelector("#ble-diagnostics .ble-diag-toggle span");
+    if (showAllDevicesSpan) showAllDevicesSpan.textContent = t("showAllDevices");
+    // La nota de los mandos conserva negrita y salto de línea
+    const zwiftNote = document.getElementById("zwift-note");
+    if (zwiftNote) zwiftNote.innerHTML = t("zwiftNoteHtml");
     // HUD de entrenamiento: claves estables por texto (sin tocar contenedores)
     const workoutRoot = document.getElementById("screen-workout");
     if (workoutRoot) {
