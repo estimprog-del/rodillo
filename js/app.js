@@ -860,6 +860,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Modal de configuración de sesión de ruta
     const routeModalQueries = [
       ["#route-modal .route-modal-title", t("configureNewSession")],
+      ["#route-load-title", t("loadRouteFromDevice")],
+      ["#route-saved-title", t("orChooseSavedRoute")],
+      ["#route-hardness-title", t("hardnessAdjust")],
       ["#btn-trigger-gpx-pick", t("selectGpxFile")],
       ["#btn-load-saved-route", t("loadSavedRoute")],
       ["#route-modal label[for='realism-slider']", t("realismFactorLabel")],

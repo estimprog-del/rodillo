@@ -6,6 +6,7 @@
 import { state } from '../modules/state.js';
 import { sanitizeName } from '../utils/sanitize.js';
 import { showToast, showConfirm } from '../modules/toast.js';
+import { t } from './i18n.js';
 
 /** Filltro activo: 'all' | 'app' | 'user' */
 let _routeLibraryFilter = 'all';
@@ -430,11 +431,11 @@ export async function populateSessionSavedRoutes() {
       ...userRoutes.map((r) => ({ ...r, source: 'user' })),
     ];
     if (allRoutes.length === 0) {
-      select.innerHTML = "<option value=''>No hay rutas disponibles</option>";
-      if (statusEl) statusEl.textContent = 'Guarda rutas GPX/TCX en la seccion Rutas guardadas.';
+      select.innerHTML = "<option value=''>" + t("noRoutesAvailable") + "</option>";
+      if (statusEl) statusEl.textContent = t("saveRoutesHint");
       return;
     }
-    select.innerHTML = "<option value=''>-- Seleccionar ruta --</option>";
+    select.innerHTML = "<option value=''>" + t("selectRouteOption") + "</option>";
     for (const route of allRoutes) {
       const opt = document.createElement('option');
       opt.value = String(route.id);
