@@ -1,6 +1,3 @@
-import * as Ably from "ably";
-import QRCode from "qrcode";
-
 const ABLY_AUTH_URL = import.meta.env.VITE_ABLY_AUTH_URL || "";
 const SUPPORTED_EVENTS = new Set([
   "CHANGE_GEAR",
@@ -54,6 +51,8 @@ export class RemoteRoomClient {
           !(isLocalhost && authUrl.protocol === "http:")) {
         throw new Error("El endpoint de autenticación Ably debe usar HTTPS.");
       }
+      // Ably solo se descarga cuando se usa el mando remoto.
+      const Ably = await import("ably");
       this.client = new Ably.Realtime({
         authUrl: authUrl.toString(),
         authMethod: "POST",
@@ -226,6 +225,7 @@ export function isRemoteAuthConfigured() {
   return Boolean(ABLY_AUTH_URL.trim());
 }
 
-export function buildQrUrl(value) {
+export async function buildQrUrl(value) {
+  const { default: QRCode } = await import("qrcode");
   return QRCode.toDataURL(value, { width: 180, margin: 2 });
 }

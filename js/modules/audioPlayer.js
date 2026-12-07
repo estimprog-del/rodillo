@@ -6,7 +6,6 @@
  * Soporta HLS (.m3u8) mediante hls.js cuando está disponible.
  */
 
-import Hls from "hls.js";
 import { t as tr } from "../core/i18n.js";
 
 const audio = new Audio();
@@ -17,6 +16,8 @@ let _volume = 1;
 const _listeners = new Map();
 
 let _hls = null;
+let _hlsLib = null;
+let _sourceToken = 0;
 let _wantPlay = false;
 let _justDragged = false;
 let _currentTitle = "";
@@ -125,40 +126,52 @@ function destroyHls() {
   }
 }
 
-function setSource(url, forceHls = false) {
+// hls.js solo se descarga cuando hay que reproducir una fuente HLS.
+async function loadHls() {
+  if (!_hlsLib) _hlsLib = (await import("hls.js")).default;
+  return _hlsLib;
+}
+
+async function setSource(url, forceHls = false) {
   if (!isHttpsUrl(url)) {
     setState({ loading: false, playing: false, error: "invalid-source" });
     return false;
   }
+  const token = ++_sourceToken;
   try { audio.pause(); } catch (e) { /* noop */ }
   destroyHls();
   _sourceUrl.current = url;
   const useHls = forceHls || isHlsUrl(url);
-  if (useHls && (Hls.isSupported() || audio.canPlayType("application/vnd.apple.mpegurl"))) {
-    if (Hls.isSupported()) {
-      _hls = new Hls();
-      _hls.loadSource(url);
-      _hls.attachMedia(audio);
-      _hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        setState({ loading: false, playing: false, paused: false, error: null });
-        if (_wantPlay) {
-          _wantPlay = false;
-          audio.play().then(() => setState({ playing: true, paused: false, loading: false, error: null }))
-            .catch(() => setState({ playing: false, paused: true, loading: false, error: "play-failed" }));
-        }
-      });
-      _hls.on(Hls.Events.ERROR, (event, data) => {
-        if (data && data.fatal) {
-          setState({ loading: false, playing: false, paused: true, error: "hls-error" });
-        }
-      });
-    } else {
-      // Safari native HLS
-      audio.src = url;
-      audio.load();
+  if (useHls) {
+    const Hls = await loadHls().catch(() => null);
+    // Otra fuente ha tomado el control mientras se cargaba hls.js.
+    if (token !== _sourceToken) return false;
+    if (Hls && (Hls.isSupported() || audio.canPlayType("application/vnd.apple.mpegurl"))) {
+      if (Hls.isSupported()) {
+        _hls = new Hls();
+        _hls.loadSource(url);
+        _hls.attachMedia(audio);
+        _hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          setState({ loading: false, playing: false, paused: false, error: null });
+          if (_wantPlay) {
+            _wantPlay = false;
+            audio.play().then(() => setState({ playing: true, paused: false, loading: false, error: null }))
+              .catch(() => setState({ playing: false, paused: true, loading: false, error: "play-failed" }));
+          }
+        });
+        _hls.on(Hls.Events.ERROR, (event, data) => {
+          if (data && data.fatal) {
+            setState({ loading: false, playing: false, paused: true, error: "hls-error" });
+          }
+        });
+      } else {
+        // Safari native HLS
+        audio.src = url;
+        audio.load();
+      }
+      setState({ loading: true, playing: false, paused: false, error: null });
+      return true;
     }
-    setState({ loading: true, playing: false, paused: false, error: null });
-    return true;
   }
   // Native (MP3/AAC/etc.)
   audio.src = url;
@@ -808,7 +821,7 @@ export async function playRadio(station) {
   setWidgetTitle(station.name || "Radio");
   const isHls = station.hls === 1 || isHlsUrl(url);
   _wantPlay = true;
-  const ok = setSource(url, isHls);
+  const ok = await setSource(url, isHls);
   if (ok && !isHls) play();
   return ok;
 }
@@ -851,7 +864,7 @@ export async function playPodcastEpisode(episode) {
   if (!episode || !episode.audioUrl) { setState({ error: "invalid-source" }); return false; }
   setWidgetTitle(episode.episode || episode.podcast || "Podcast");
   _wantPlay = true;
-  const ok = setSource(episode.audioUrl, isHlsUrl(episode.audioUrl));
+  const ok = await setSource(episode.audioUrl, isHlsUrl(episode.audioUrl));
   if (ok && !isHlsUrl(episode.audioUrl)) play();
   return ok;
 }
