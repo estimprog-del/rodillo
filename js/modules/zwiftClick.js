@@ -1051,7 +1051,7 @@ function updateStatus(side, status) {
   const connected = status === "CONECTADO";
   const btn = document.getElementById(`btn-connect-ZWIFT-${side}`);
   if (btn) {
-    btn.textContent = connected ? "Desconectar" : "Conectar";
+    btn.textContent = connected ? t("disconnectBtn") : t("connectBtn");
     btn.className = connected ? "btn btn-danger btn-sm" : "btn btn-dark btn-sm";
   }
   // Misma apariencia que el resto de tarjetas de sensores.

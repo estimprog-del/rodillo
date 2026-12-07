@@ -937,6 +937,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         el.textContent = t("disconnectedStatus");
       }
     }
+    // Botones "Conectar" iniciales de las tarjetas de sensores (sin pisar estados conectados)
+    const defaultConnectTexts = ["Conectar", "Connect", "Connecter"];
+    document.querySelectorAll("#screen-connections [id^='btn-connect-']").forEach((btn) => {
+      if (defaultConnectTexts.includes((btn.textContent || "").trim())) {
+        btn.textContent = t("connectBtn");
+      }
+    });
     // La nota de los mandos conserva negrita y salto de línea
     const zwiftNote = document.getElementById("zwift-note");
     if (zwiftNote) zwiftNote.innerHTML = t("zwiftNoteHtml");
