@@ -1070,35 +1070,23 @@ export async function initGoogleSync() {
     
     // 2. Pedir confirmación por escrito para evitar eliminaciones accidentales
     const confirmText = prompt(
-      "⚠️ SEGURIDAD: Escribe la palabra \"ELIMINAR\" para confirmar la eliminación permanente de tus datos de Google Drive.\n\n" +
-      "Esta acción borrará:\n" +
-      "• El backup actual (rodilloint-backup.json)\n" +
-      "• Todo el historial de sesiones y perfiles guardados\n" +
-      "• Las rutas GPX/TCX guardadas\n" +
-      "• Los datos de telemetría y configuración\n\n" +
-      "⚠️ Esta acción NO se puede deshacer. Debes escribir exactamente: ELIMINAR"
+      t("googleDeleteTypedPrompt", { word: t("googleDeleteKeyword") })
     );
     
     // Si el usuario cancela o escribe texto incorrecto, abortamos
-    if (!confirmText || confirmText.trim().toUpperCase() !== "ELIMINAR") {
+    if (!confirmText || confirmText.trim().toUpperCase() !== t("googleDeleteKeyword").toUpperCase()) {
       showToast(t("googleDeleteCancelled"), "info");
       return;
     }
     
     // 3. Diálogo de confirmación final (después de escribir ELIMINAR)
     const confirmed = await showConfirm(
-      "⚠️ ATENCIÓN: ¿Estás seguro de que quieres borrar permanentemente todos los datos de Google Drive?\n\n" +
-      "Esta acción eliminará:\n" +
-      "• El backup actual (rodilloint-backup.json)\n" +
-      "• Todo el historial de sesiones y perfiles guardados\n" +
-      "• Las rutas GPX/TCX guardadas\n" +
-      "• Los datos de telemetría y configuración\n\n" +
-      "Esta acción NO se puede deshacer. ¿Continuas?",
-      "Confirmar eliminación", "danger"
+      t("googleDeleteFinalPrompt"),
+      t("googleConfirmDelete"), "danger"
     );
     
     if (!confirmed) {
-      showToast("Eliminación cancelada.", "info");
+      showToast(t("googleDeleteCancelledShort"), "info");
       return;
     }
     
