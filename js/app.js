@@ -897,6 +897,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     const showAllDevicesSpan = document.querySelector("#ble-diagnostics .ble-diag-toggle span");
     if (showAllDevicesSpan) showAllDevicesSpan.textContent = t("showAllDevices");
+    // Explorador de radio/podcasts: textos estáticos
+    const audioExplorerTargets = {
+      "audio-explorer-fav-filter": t("audioFavOnly"),
+      "audio-explorer-search-btn": t("audioSearchBtn"),
+    };
+    for (const [id, text] of Object.entries(audioExplorerTargets)) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+    const audioSearchInput = document.getElementById("audio-explorer-search-input");
+    if (audioSearchInput) {
+      audioSearchInput.placeholder = t("audioSearchPlaceholder");
+      audioSearchInput.setAttribute("aria-label", t("audioSearchAria"));
+    }
     // La nota de los mandos conserva negrita y salto de línea
     const zwiftNote = document.getElementById("zwift-note");
     if (zwiftNote) zwiftNote.innerHTML = t("zwiftNoteHtml");
