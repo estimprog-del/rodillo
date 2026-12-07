@@ -1039,6 +1039,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         ["🔒 Ver privacidad y preferencias", "helpPrivacyBtn"],
         ["Política de privacidad", "helpPrivacyPolicy"],
         ["Consultas de privacidad:", "helpPrivacyContact"],
+        ["Diagnóstico Bluetooth con estado", "helpNews1"],
+        ["iPhone/iPad: aviso específico", "helpNews2"],
+        ["Mandos Zwift Click v2: mapeo", "helpNews3"],
+        ["22 marchas virtuales", "helpNews4"],
+        ["Exportación FIT, calendario", "helpNews5"],
+        ["PWA: instalación como app", "helpNews6"],
+        ["Cambiar de cuenta Google a usuario local", "helpSwitchTitle"],
+        ["Haz un backup", "helpSwitch1"],
+        ["Pulsa “Eliminar datos Drive”", "helpSwitch2"],
+        ["Vuelve a abrir la app:", "helpSwitch3"],
+        ["Si quieres recuperar los datos", "helpSwitch4"],
+        ["Si eliminas los datos de Drive sin backup", "helpSwitchWarning"],
       ];
       const candidates = [
         ...helpRoot.querySelectorAll("h2, h3, h4, h5, summary, p, li, td, th, .help-callout"),
