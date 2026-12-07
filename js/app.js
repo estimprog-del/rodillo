@@ -885,6 +885,36 @@ document.addEventListener("DOMContentLoaded", async () => {
       ];
       if (noFileTexts.includes(current)) gpxLabel.textContent = t("noFileSelected");
     }
+    // HUD de entrenamiento: claves estables por texto (sin tocar contenedores)
+    const workoutRoot = document.getElementById("screen-workout");
+    if (workoutRoot) {
+      const hudTargets = [
+        ["VISTA GENERAL", "hudOverview"],
+        ["PROGRESO RUTA", "hudRouteProgress"],
+        ["Recorrido", "hudDistance"],
+        ["Restante", "hudRemaining"],
+        ["Km Real", "hudRealKm"],
+        ["Desnivel +", "hudElevation"],
+        ["MANDO MÓVIL", "hudRemoteTitle"],
+        ["PERFIL ALTITUD RUTA", "hudAltitudeProfile"],
+        ["RODILLO", "hudRoller"],
+        ["RUTA REAL", "hudRealRoute"],
+        ["Más datos de la sesión", "hudMoreData"],
+        ["PERFIL DEL ENTRENAMIENTO", "hudTrainingProfile"],
+      ];
+      const hudCandidates = [...workoutRoot.querySelectorAll("span, label, h3, h4, h5, summary, button")];
+      const hudNorm = (node) => (node.textContent || "").replace(/\s+/g, " ").trim();
+      for (const [source, key] of hudTargets) {
+        const el =
+          hudCandidates.find((node) => node.dataset.i18nKey === key) ||
+          hudCandidates.find((node) => hudNorm(node) === source) ||
+          hudCandidates.find((node) => hudNorm(node).startsWith(source));
+        if (el) {
+          el.dataset.i18nKey = key;
+          el.textContent = t(key);
+        }
+      }
+    }
     // Ventana de Ajustes: labels con atributo "for"
     const settingsFieldLabels = {
       "setting-map-orientation": t("mapOrientationLabel"),
