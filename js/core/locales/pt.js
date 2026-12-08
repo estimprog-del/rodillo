@@ -228,7 +228,7 @@ const pt = {
   sensorHrm: "Frequencímetro (BPM)",
   sensorPower: "Potenciômetro (Watts)",
   sensorCsc: "Velocidade / Cadência",
-  sensorZwiftLeft: "Zwift Click (Esquerdo)",
+  sensorZwiftLeft: "Sólo Mando Zwift Click V2 Esquerdo (LEFT)",
   sensorZwiftRight: "Zwift Click (Direito)",
   bleDiagTitle: "🩺 Diagnóstico Bluetooth",
   bleBrowser: "Navegador",
