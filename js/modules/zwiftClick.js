@@ -844,53 +844,27 @@ async function connect(side, knownDevice = null) {
         for (const btn of newlyPressed) {
           handleButtonPress(side, btn);
         }
-      } else if (msg.type === "buttons" && msg.mask !== null && identificationInProgress) {
-        // Modo identificación: detectar qué botones se pulsaron para clasificar el mando.
-        const pressed = maskToPressed(msg.mask);
-        let detectedSide = null;
-        for (const btn of pressed) {
-          // Botones del mando izquierdo: UP, DOWN, LEFT, RIGHT, MINUS
-          if (["UP", "DOWN", "LEFT", "RIGHT", "MINUS"].includes(btn)) {
-            detectedSide = "LEFT";
-            break;
-          }
-          // Botones del mando derecho: PLUS, A, B, Y, Z
-          if (["PLUS", "A", "B", "Y", "Z"].includes(btn)) {
-            detectedSide = "RIGHT";
-            break;
-          }
-        }
-        if (detectedSide && conn.device?.id) {
-          // Guardar el mapeo en localStorage.
-          deviceSideMap[conn.device.id] = detectedSide;
-          try {
-            localStorage.setItem("rodilloint_clickDeviceSideMap", JSON.stringify(deviceSideMap));
-            debugLog("[ZwiftClick]", "Mapeo guardado:", detectedSide, "para ID", conn.device.id);
-            showToast(
-              `Mando ${detectedSide === "LEFT" ? "izquierdo" : "derecho"} identificado automáticamente.`,
-              "success",
-              5000,
-            );
-          } catch {}
-          // Si ya tenemos los dos lados identificados, desactivar el modo identificación.
-          const hasBoth = Object.values(deviceSideMap).includes("LEFT") && Object.values(deviceSideMap).includes("RIGHT");
-          if (hasBoth) {
-            identificationInProgress = false;
-          } else {
-            // Pedir al usuario que pulse un botón del otro mando.
-            showToast(
-              `Mando ${detectedSide === "LEFT" ? "izquierdo" : "derecho"} identificado.\n` +
-              `Pulsa un botón en el otro mando para completarlo.`,
-              "info",
-              8000,
-            );
-          }
-        }
-        // Continuar con el procesamiento normal después de la identificación.
+      } else if (msg.type === "buttons" && msg.mask !== null) {
         conn.lastMask = msg.mask;
+        const pressed = maskToPressed(msg.mask);
         const nowMs = Date.now();
+
+        // Auto-liberar botones "pegados" si se perdió el evento de soltado.
+        const STUCK_BUTTON_MS = 8000;
+        if (conn.pressedSince) {
+          for (const [btn, since] of [...conn.pressedSince.entries()]) {
+            if (nowMs - since > STUCK_BUTTON_MS && conn.pressed?.has(btn)) {
+              conn.pressed.delete(btn);
+              conn.pressedSince.delete(btn);
+              handleButtonRelease(side, btn);
+              debugLog("[ZwiftClick]", side, "stuck release:", btn);
+            }
+          }
+        }
+
+        const previous = conn.pressed || new Set();
         conn.pressed = new Set(pressed);
-        // ... (resto del procesamiento existente)
+        // Mantener timestamps de pulsación (para detectar botones pegados).
         if (!conn.pressedSince) conn.pressedSince = new Map();
         for (const btn of pressed) {
           if (!conn.pressedSince.has(btn)) conn.pressedSince.set(btn, nowMs);
@@ -898,12 +872,14 @@ async function connect(side, knownDevice = null) {
         for (const btn of [...conn.pressedSince.keys()]) {
           if (!conn.pressed.has(btn)) conn.pressedSince.delete(btn);
         }
-        const previous = conn.pressed || new Set();
+
         const newlyPressed = pressed.filter((btn) => !previous.has(btn));
         const released = [...previous].filter((btn) => !conn.pressed.has(btn));
         if (newlyPressed.length > 0) {
           conn.buttonPressCount = (conn.buttonPressCount || 0) + newlyPressed.length;
+          debugLog("[ZwiftClick]", side, "pressed:", newlyPressed.join(','));
         }
+        // Al soltar se detiene cualquier repetición de pulsación mantenida.
         for (const btn of released) handleButtonRelease(side, btn);
         for (const btn of newlyPressed) {
           handleButtonPress(side, btn);
