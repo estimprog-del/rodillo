@@ -228,7 +228,7 @@ const fr = {
   sensorHrm: "Cardiofréquencemètre (BPM)",
   sensorPower: "Capteur de puissance (Watts)",
   sensorCsc: "Vitesse / Cadence",
-  sensorZwiftLeft: "Zwift Click (Gauche)",
+  sensorZwiftLeft: "Sole Mando Zwift Click V2 Gauche (LEFT)",
   sensorZwiftRight: "Zwift Click (Droit)",
   bleDiagTitle: "🩺 Diagnostic Bluetooth",
   bleBrowser: "Navigateur",
