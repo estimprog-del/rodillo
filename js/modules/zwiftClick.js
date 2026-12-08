@@ -800,11 +800,8 @@ async function connect(side, knownDevice = null) {
       if (!("__identificationDone" in conn)) {
         conn.__identificationDone = false;
       }
-      if (!identificationInProgress) {
-        identificationInProgress = false;
-      }
 
-      if (msg.type === "buttons" && msg.mask !== null && !identificationInProgress) {
+      if (msg.type === "buttons" && msg.mask !== null) {
         conn.lastMask = msg.mask;
         const pressed = maskToPressed(msg.mask);
         const nowMs = Date.now();
