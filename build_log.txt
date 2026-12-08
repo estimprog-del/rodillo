@@ -1,0 +1,31 @@
+
+> rodilloint-web@1.6.0 prebuild
+> node scripts/generate-route-catalog.js
+
+Cat├ílogo de rutas generado: 11 rutas.
+
+> rodilloint-web@1.6.0 build
+> vite build
+
+[36mvite v8.3.5 [32mbuilding client environment for production...[36m[39m
+transforming...
+Ô£ô 99 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                219.60 kB Ôöé gzip:  35.58 kB
+dist/assets/maplibre-gl-worker-CMkqA50c.mjs    519.37 kB
+dist/assets/maplibre-gl-qvkd0SPb.css            71.33 kB Ôöé gzip:  10.25 kB
+dist/assets/index-DXN0eBv7.css                 135.57 kB Ôöé gzip:  28.24 kB
+dist/assets/browser-DzW9HCrp.js                 23.45 kB Ôöé gzip:   8.85 kB
+dist/assets/ably-GO-fl9WQ.js                   206.69 kB Ôöé gzip:  56.18 kB
+dist/assets/hls-D6a35TnA.js                    578.15 kB Ôöé gzip: 180.38 kB
+dist/assets/index-C0KjyLx_.js                  778.84 kB Ôöé gzip: 244.31 kB
+dist/assets/apexcharts.esm-DtSst8R7.js         934.89 kB Ôöé gzip: 275.46 kB
+dist/assets/maplibre-gl-GH8dKuJT.js          1,104.23 kB Ôöé gzip: 298.14 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[32mÔ£ô built in 810ms[39m
