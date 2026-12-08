@@ -119,6 +119,7 @@ const fr = {
   settingsBtn: "⚙️ Paramètres",
   infoBtn: "ℹ️ Info",
   startInfoLine: "Simulez des parcours réels, entraînez-vous à la puissance et enregistrez vos progrès. Créez un profil pour commencer.",
+  visitCounterVisits: "visites",
   trainingHeading: "Entraînements",
   modeRouteDesc: "Entraînement avec simulateur de parcours. Chargez un fichier GPX/TCX et le rouleau modifiera la résistance automatiquement.",
   modeManualDesc: "Contrôlez la résistance de votre rouleau intelligent manuellement avec les boutons de pente.",

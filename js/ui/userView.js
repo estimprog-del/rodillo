@@ -6,6 +6,7 @@ import { showToast, showConfirm } from "../modules/toast.js";
 import { loadDashboardHeader } from "./dashboard.js";
 import { isAvatarDataUrl, processAvatarImage } from "../utils/imageUtils.js";
 import { getLanguage, setLanguage } from "../core/i18n.js";
+import { clearVisitSessionFlag } from "../modules/visitCounter.js";
 
 let _navigateTo = null;
 let newAvatarDataUrl = null;
@@ -282,6 +283,7 @@ export async function handleLogout() {
   }
 
   state.currentUser = null;
+  clearVisitSessionFlag();
   localStorage.removeItem("rodilloint_userId");
   loadProfilesGrid();
   if (_navigateTo) _navigateTo("user-select");

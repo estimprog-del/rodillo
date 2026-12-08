@@ -8,7 +8,7 @@
         />
         <meta
             http-equiv="Content-Security-Policy"
-            content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://www.googletagmanager.com https://accounts.google.com https://*.googleapis.com https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com https://api.maptiler.com https://*.maptiler.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://*.googleapis.com https://*.google.com https://*.google-analytics.com https://api.maptiler.com https://*.maptiler.com https://api.allorigins.win https://de1.api.radio-browser.info https://at1.api.radio-browser.info https://rss2json.com https://realtime.ably.io https://rest.ably.io https://*.ably.io https://*.ably.com https://*.ably.net https://*.ably-realtime.com wss://realtime.ably.io wss://*.ably.io wss://*.ably.com wss://*.ably.net https://rodillo-ably-auth.vercel.app https://ep1.adtrafficquality.google https://*.adtrafficquality.google https://pagead2.googlesyndication.com https://internet-up.ably-realtime.com; media-src 'self' https: data: blob:; worker-src 'self' blob:; manifest-src 'self'; form-action 'self'; frame-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://ep2.adtrafficquality.google https://*.adtrafficquality.google"
+            content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://www.googletagmanager.com https://accounts.google.com https://*.googleapis.com https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com https://api.maptiler.com https://*.maptiler.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://*.googleapis.com https://*.google.com https://*.google-analytics.com https://abacus.jasoncameron.dev https://api.maptiler.com https://*.maptiler.com https://api.allorigins.win https://de1.api.radio-browser.info https://at1.api.radio-browser.info https://rss2json.com https://realtime.ably.io https://rest.ably.io https://*.ably.io https://*.ably.com https://*.ably.net https://*.ably-realtime.com wss://realtime.ably.io wss://*.ably.io wss://*.ably.com wss://*.ably.net https://rodillo-ably-auth.vercel.app https://ep1.adtrafficquality.google https://*.adtrafficquality.google https://pagead2.googlesyndication.com https://internet-up.ably-realtime.com; media-src 'self' https: data: blob:; worker-src 'self' blob:; manifest-src 'self'; form-action 'self'; frame-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://ep2.adtrafficquality.google https://*.adtrafficquality.google"
         />
         <title>RodilloInt - Training Lab</title>
         <meta
@@ -130,6 +130,9 @@
                         <option value="pt">Português</option>
                     </select>
                 </div>
+                <p id="visit-counter" class="visit-counter" hidden>
+                    <strong id="visit-counter-value">0</strong> <span id="visit-counter-label">visitas</span>
+                </p>
                 <input type="file" id="backup-file-input" style="display:none" accept=".json">
             </div>
         </div>
@@ -3755,6 +3758,7 @@
             <h3>Servicios externos al usar funciones</h3>
             <ul>
               <li>Google Analytics: medición opcional de uso; solo se activa si la aceptas.</li>
+              <li>Contador anónimo de visitas (Abacus): cuenta accesos a la página sin cookies ni perfil de usuario; la solicitud la atiende abacus.jasoncameron.dev.</li>
               <li>Mapas: MapTiler/OpenStreetMap y recursos de mapa asociados reciben solicitudes cuando se muestra un mapa.</li>
               <li>Mando remoto: Ably transmite órdenes entre tus dispositivos y el QR se genera localmente. El mando permanece desactivado hasta configurar un endpoint seguro de autenticación Ably.</li>
               <li>Los componentes JavaScript y CSS se incluyen en la aplicación; los mapas siguen solicitando recursos a sus proveedores.</li>

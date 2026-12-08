@@ -28,6 +28,7 @@ import {
 } from "./ui/mapEngine.js";
 import { bindEvents } from "./modules/events.js";
 import { initPrivacyConsent } from "./modules/privacyConsent.js";
+import { initVisitCounter } from "./modules/visitCounter.js";
 import { initAudioSettings } from "./modules/settingsAudio.js";
 import { initLanguageSettings, initUserLanguageSelector } from "./modules/settingsLanguage.js";
 import { initI18n, t, subscribeLanguageChange } from "./core/i18n.js";
@@ -661,6 +662,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       "route-cooldown-title": t("cooldownToggleTitle"),
       "route-cooldown-desc": t("cooldownToggleDesc"),
       "start-info-line": t("startInfoLine"),
+      "visit-counter-label": t("visitCounterVisits"),
       "mode-route-desc": t("modeRouteDesc"),
       "mode-manual-desc": t("modeManualDesc"),
       "mode-erg-desc": t("modeErgDesc"),
@@ -1504,6 +1506,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       `;
     }
   }
+
+  // Contador anónimo de visitas: sin perfil cuenta cada carga; con perfil, una vez por sesión.
+  initVisitCounter({ hasUser: Boolean(state.currentUser) });
 
   // Expose state globally for easier debugging in DevTools console (solo en desarrollo)
   if (import.meta.env?.DEV) {

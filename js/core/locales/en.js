@@ -119,6 +119,7 @@ const en = {
   settingsBtn: "⚙️ Settings",
   infoBtn: "ℹ️ Info",
   startInfoLine: "Simulate real routes, train by power and save your progress. Create a profile to get started.",
+  visitCounterVisits: "visits",
   trainingHeading: "Workouts",
   modeRouteDesc: "Route simulator training. Load a GPX/TCX file and the roller will change resistance automatically.",
   modeManualDesc: "Control your smart roller resistance manually using slope buttons.",
