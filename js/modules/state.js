@@ -107,6 +107,8 @@ export const state = {
   virtualSlopeMin: -15,
   virtualSlopeMax: 20,
   descentSimThreshold: -3,
+  realRouteSlope: 0.0, // Pendiente real del terreno (sin ajuste de marcha virtual)
+  manualBaseSlope: 0.0, // Pendiente base manual (modo MANUAL) antes de ajustes de marcha
   autoBackupOnSessionEnd: true,
   googleAutoSync: true,
   zwiftClickMapping: null,
@@ -157,6 +159,8 @@ export function saveStateToLocalStorage() {
     virtualSlopeMin: state.virtualSlopeMin,
     virtualSlopeMax: state.virtualSlopeMax,
     descentSimThreshold: state.descentSimThreshold,
+    realRouteSlope: state.realRouteSlope,
+    manualBaseSlope: state.manualBaseSlope,
     autoBackupOnSessionEnd: state.autoBackupOnSessionEnd,
     googleAutoSync: state.googleAutoSync,
     zwiftClickMapping: state.zwiftClickMapping,
@@ -280,6 +284,12 @@ export function loadStateFromLocalStorage() {
     state.descentSimThreshold = Number.isFinite(Number(parsed.descentSimThreshold))
       ? Math.max(-15, Math.min(-1, Number(parsed.descentSimThreshold)))
       : -3;
+    state.realRouteSlope = Number.isFinite(Number(parsed.realRouteSlope))
+      ? Number(parsed.realRouteSlope)
+      : 0;
+    state.manualBaseSlope = Number.isFinite(Number(parsed.manualBaseSlope))
+      ? Number(parsed.manualBaseSlope)
+      : 0;
     state.autoBackupOnSessionEnd = parsed.autoBackupOnSessionEnd !== false;
     state.googleAutoSync = parsed.googleAutoSync !== false;
     state.zwiftClickMapping = parsed.zwiftClickMapping || null;

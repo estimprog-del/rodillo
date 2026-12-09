@@ -53,6 +53,7 @@ import {
   formatVirtualGearLines,
   getVirtualGearRatio,
   calculateVirtualSpeedFactor,
+  calculateVirtualResistanceSlope,
 } from "./modules/virtualGears.js";
 import { exportAllData, getBackupStatus } from "./db.js";
 import { initZwiftClick } from "./modules/zwiftClick.js";
@@ -64,6 +65,7 @@ import {
   calculateTSS,
   calculateKilojoulesStep,
   calculateDescentTerminalSpeed,
+  calculatePhysicsSpeedKph,
 } from "./core/physics.js";
 import {
   loadProfilesGrid,
@@ -2019,7 +2021,12 @@ function onSpeedReceived(speedKph, hasWheelRevolution = speedKph > 0) {
   state._lastRealSpeed = speedKph;
   state._lastRealSpeedTime = Date.now();
   // Velocidad virtual mostrada: velocidad del rodillo * (ratio virtual / ratio fisico)
-  state.currentSpeed = applyVirtualSpeedFactor(speedKph);
+  // Solo en modo TRADITIONAL (grabacion con sensores externos) se usa la velocidad medida.
+  // En ROUTE/MANUAL/ERG el tick de sesion recalcula state.currentSpeed con fisica
+  // (potencia + pendiente real), evitando multiplicar por el factor de marcha dos veces.
+  if (state.currentMode === "TRADITIONAL") {
+    state.currentSpeed = applyVirtualSpeedFactor(speedKph);
+  }
   setElText("metrics-speed", state.currentSpeed.toFixed(1));
   const _speedEl = document.getElementById("metrics-speed");
   if (_speedEl) _speedEl.style.color = "";
@@ -2812,11 +2819,13 @@ async function startSession() {
     setElText("metrics-kj", "0");
     state.currentSlope = 0.0;
     state.targetSlope = 0.0;
+    state.realRouteSlope = 0;
     state.lastSlopeRampTime = Date.now();
 
     // Forzamos el estado inicial en el rodillo
     state.currentSlope = 0;
     state.targetSlope = 0;
+    state.realRouteSlope = 0;
     applyTrainerSlope(0);
 
     if (state.currentMode === "ERG") {
@@ -2977,61 +2986,47 @@ function startTimerInterval() {
       state.kilojoules = kilojuliosAcumulados;
       setElText("metrics-kj", String(Math.round(kilojuliosAcumulados)));
 
-      // 1. Cálculos de velocidad virtual y estado (Modo Ruta)
-      // Modo hibrido: en descenso se simula velocidad por gravedad (freewheeling)
-      // manteniendo la velocidad real del rodillo como base en llano/subida.
+      // 1. Cálculos de velocidad (física): Potencia + Pendiente real del terreno.
+      //    Unifica freewheeling (P=0 en descenso) y pedaleo en bajada (P>0) via physics.
       if (state.currentMode === "ROUTE") {
-        const slope = Number(state.currentSlope) || 0;
+        const realSlope = Number(state.realRouteSlope) || 0;
         const recentMovement =
           !!state._lastRealSpeedTime &&
           now - state._lastRealSpeedTime < 5000;
         const realSpeed = Number(state._lastRealSpeed) || 0;
-        // No simular descenso si el usuario esta frenado/parado (velocidad real ~0)
-        const recentRealMovement = recentMovement && realSpeed > 1.5;
+        // Movimiento activo: velocidad medida, potencia o cadencia detectables
+        const recentRealMovement =
+          recentMovement &&
+          (realSpeed > 1.5 || state.currentPower > 15 || state.currentCadence > 15);
         let simulated = false;
+
+        // Fisica unificada: potencia + pendiente real (freewheeling o pedaleo en bajada)
+        state.currentSpeed = calculatePhysicsSpeedKph({
+          powerWatts: state.currentPower,
+          realSlopePercent: realSlope,
+          userWeight: state.currentUser ? state.currentUser.weight : 75.0,
+          currentSpeedKph: state.currentSpeed,
+          dtSeconds: 1.0,
+          descentThreshold: state.descentSimThreshold,
+        });
 
         const descentThreshold = Number(state.descentSimThreshold);
         const threshold = Number.isFinite(descentThreshold) ? descentThreshold : -3;
-        if (slope < threshold && recentRealMovement) {
-          const terminal = calculateDescentTerminalSpeed(
-            slope,
-            state.currentUser?.weight || 75,
-          );
-          if (terminal > 0) {
-            const target = Math.max(realSpeed, terminal);
-            if (!Number.isFinite(state._descentSpeedSmoothed)) {
-              state._descentSpeedSmoothed = Math.max(realSpeed, 0);
-            }
-            // Suavizado para evitar saltos bruscos (sensacion de aceleracion)
-            state._descentSpeedSmoothed =
-              state._descentSpeedSmoothed +
-              (target - state._descentSpeedSmoothed) * 0.35;
-            if (state._descentSpeedSmoothed > target) {
-              state._descentSpeedSmoothed = target;
-            }
-            state.currentSpeed = state._descentSpeedSmoothed;
-            simulated = true;
-            // Evitar auto-pause mientras se simula movimiento en descenso
-            state.lastWheelRevolutionTime = now;
-            state.lastMovementTime = now;
-            const badge = document.getElementById("metrics-speed-sim-badge");
-            if (badge) badge.style.display = "inline-block";
-            if (!state._descentSimToastShown) {
-              state._descentSimToastShown = true;
-              if (typeof showToast === "function") {
-                showToast(t("workout.freewheeling"), "info", 3000);
-              }
+        simulated = realSlope < threshold && (state.currentPower || 0) <= 0;
+        state._speedSimulated = simulated;
+        if (simulated) {
+          // Evitar auto-pause mientras se simula movimiento en descenso
+          state.lastWheelRevolutionTime = now;
+          state.lastMovementTime = now;
+          const badge = document.getElementById("metrics-speed-sim-badge");
+          if (badge) badge.style.display = "inline-block";
+          if (!state._descentSimToastShown) {
+            state._descentSimToastShown = true;
+            if (typeof showToast === "function") {
+              showToast(t("workout.freewheeling"), "info", 3000);
             }
           }
         } else {
-          // Fuera de descenso: usar velocidad real y resetear suavizado
-          state._descentSpeedSmoothed = null;
-          if (recentRealMovement) {
-            state.currentSpeed = applyVirtualSpeedFactor(realSpeed);
-          }
-        }
-        state._speedSimulated = simulated;
-        if (!simulated) {
           const badge = document.getElementById("metrics-speed-sim-badge");
           if (badge) badge.style.display = "none";
         }
@@ -3070,10 +3065,28 @@ function startTimerInterval() {
         }
       }
 
+      // Modos controlados por pendiente o potencia (MANUAL/ERG): la velocidad se calcula con fisica
+      if (state.currentMode === "MANUAL" || state.currentMode === "ERG") {
+        const manualSlope =
+          state.currentMode === "MANUAL"
+            ? Number(state.manualBaseSlope) || 0
+            : 0;
+        state.currentSpeed = calculatePhysicsSpeedKph({
+          powerWatts: state.currentPower,
+          realSlopePercent: manualSlope,
+          userWeight: state.currentUser ? state.currentUser.weight : 75.0,
+          currentSpeedKph: state.currentSpeed,
+          dtSeconds: 1.0,
+          descentThreshold: state.descentSimThreshold,
+        });
+        setElText("metrics-speed", state.currentSpeed.toFixed(1));
+      }
+
       // 2. Rampa de pendiente y Simulador (respetando calentamiento/enfriamiento planos)
       if (state.routeWarmupActive || state.routeCooldownActive) {
         state.targetSlope = 0.0;
         state.currentSlope = 0.0;
+        state.realRouteSlope = 0.0;
         applyTrainerSlope(0.0);
         if (BleManager.simulator.isActive) {
           BleManager.simulator.slope = 0.0;
@@ -3256,6 +3269,7 @@ async function stopSessionFlow(options = {}) {
   // Resetear resistencia del rodillo al finalizar para evitar que quede bloqueado
   state.currentSlope = 0;
   state.targetSlope = 0;
+  state.realRouteSlope = 0;
   state.lastSlopeRampTime = Date.now();
   applyTrainerSlope(0);
   sensorConnections.stopMetricQualityMonitoring();
@@ -3827,6 +3841,16 @@ function changeVirtualGear(delta) {
       routeSimulation.setTargetSlope(routeDist);
     }
   }
+
+  if (state.currentMode === "MANUAL" && state.isSessionActive) {
+    // En modo manual la marcha virtual ajusta la resistencia sobre la pendiente base
+    const resistanceSlope = calculateVirtualResistanceSlope(
+      state.manualBaseSlope,
+      nextGear,
+    );
+    state.currentSlope = resistanceSlope;
+    applyTrainerSlope(resistanceSlope);
+  }
 }
 
 function finishWarmup() {
@@ -3838,6 +3862,7 @@ function finishWarmup() {
   if (state.currentMode === "ROUTE") {
     routeSimulation.setTargetSlope(0);
     state.currentSlope = 0;
+    state.realRouteSlope = 0;
     state.lastSlopeRampTime = Date.now();
     syncSlopeDisplayLabels();
   }
@@ -3866,6 +3891,7 @@ function maybeStartCooldown(routeDistKm) {
     state.routeCooldownDurationSeconds || 300;
   state.targetSlope = 0;
   state.currentSlope = 0;
+  state.realRouteSlope = 0;
   state.lastSlopeRampTime = Date.now();
   applyTrainerSlope(0);
   setElDisplay("workout-cooldown-banner", "flex");
@@ -3888,6 +3914,7 @@ function finishCooldown() {
   setElDisplay("workout-cooldown-banner", "none");
   state.targetSlope = 0;
   state.currentSlope = 0;
+  state.realRouteSlope = 0;
   state.lastSlopeRampTime = Date.now();
   applyTrainerSlope(0);
   syncSlopeDisplayLabels();
@@ -3959,6 +3986,7 @@ function updateTrainerSlope(slope, immediate = false) {
   if (immediate || state.currentMode !== "ROUTE") {
     state.targetSlope = coerced;
     state.currentSlope = coerced;
+    state.manualBaseSlope = coerced;
     syncSlopeDisplayLabels();
     applyTrainerSlope(coerced);
     return;

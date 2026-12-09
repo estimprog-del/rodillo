@@ -177,6 +177,114 @@ export function calculateDescentTerminalSpeed(slope, userWeight = 75.0) {
 }
 
 /**
+ * Calcula la velocidad (km/h) combinando la fisica de pedal (potencia + pendiente real)
+ * y el frenado por gravedad (freewheeling) en descensos.
+ *
+ * - Descenso (slope < descentThreshold) con potencia activa: resuelve el equilibrio
+ *   aerodinamico + rodadura + gravedad con la potencia real del ciclista (la gravedad
+ *   en descenso entra como fuerza asistida), por lo que la velocidad supera a la terminal.
+ * - Descenso (slope < descentThreshold) sin potencia: delega en calculateDescentTerminalSpeed
+ *   con suavizado (factor 0.35).
+ * - Plano/subida (slope >= descentThreshold): resuelve P = v * (fGravity + fRolling + drag)
+ *   con Newton-Raphson (8 iteraciones), aplicando desaceleracion por inercia si powerWatts = 0
+ *   y partiendo de la velocidad actual para evitar saltos bruscos de 0 a 40 km/h.
+ *
+ * @param {Object} params - Configuracion de la simulacion de velocidad.
+ * @param {number} params.powerWatts - Potencia en vatios.
+ * @param {number} params.realSlopePercent - Pendiente real del terreno en % (negativa en descenso).
+ * @param {number} [params.userWeight=75.0] - Peso del ciclista en kg.
+ * @param {number} [params.currentSpeedKph=0] - Velocidad actual para suavizado/coasting.
+ * @param {number} [params.dtSeconds=1.0] - Paso de integracion en segundos.
+ * @param {number} [params.descentThreshold=-3] - Pendiente umbral para considerar descenso.
+ * @returns {number} Velocidad calculada en km/h.
+ */
+export function calculatePhysicsSpeedKph({
+  powerWatts,
+  realSlopePercent,
+  userWeight = 75.0,
+  currentSpeedKph = 0,
+  dtSeconds = 1.0,
+  descentThreshold = -3,
+} = {}) {
+  const power = Number.isFinite(Number(powerWatts)) ? Number(powerWatts) : 0;
+  const slopePercent = Number.isFinite(Number(realSlopePercent))
+    ? Number(realSlopePercent)
+    : 0;
+  const userW = Number.isFinite(Number(userWeight)) ? Number(userWeight) : 75.0;
+  const threshold = Number.isFinite(Number(descentThreshold))
+    ? Number(descentThreshold)
+    : -3;
+  const dt = Number.isFinite(Number(dtSeconds)) && Number(dtSeconds) > 0
+    ? Number(dtSeconds)
+    : 1.0;
+
+  const bikeWeight = 10.0;
+  const totalMass = userW + bikeWeight;
+  const g = 9.81;
+  const Crr = 0.005;
+  const CdA = 0.32;
+  const rho = 1.225;
+  const maxSpeedMps = 22.2;
+  const slopeDecimal = slopePercent / 100;
+
+  const isDescent = slopePercent < threshold;
+  const currentSpeedMps = (Number(currentSpeedKph) || 0) / 3.6;
+
+  const rollingGravityFactor =
+    totalMass * g * Math.max(-0.08, slopeDecimal + Crr);
+
+  const solveEquilibrium = (pWatts) => {
+    // Newton-Raphson: P = 0.5*CdA*rho*v^3 + rollingGravityFactor*v
+    let v = currentSpeedMps > 0.5 ? currentSpeedMps : 0.5;
+    for (let i = 0; i < 8; i++) {
+      const f_v =
+        0.5 * CdA * rho * Math.pow(v, 3) + rollingGravityFactor * v - pWatts;
+      const f_prime_v = 1.5 * CdA * rho * Math.pow(v, 2) + rollingGravityFactor;
+      if (Math.abs(f_prime_v) < 0.0001) break;
+      const nextV = v - f_v / f_prime_v;
+      if (Math.abs(nextV - v) < 0.01) {
+        v = nextV;
+        break;
+      }
+      v = nextV;
+    }
+    return Math.max(0, Math.min(maxSpeedMps, v));
+  };
+
+  const toKph = (vMps) => {
+    const speedKph = Math.min(maxSpeedMps, vMps) * 3.6;
+    return Number.isFinite(speedKph) ? speedKph : 0.0;
+  };
+
+  if (isDescent) {
+    if (power <= 0) {
+      // Freewheeling: converger hacia la velocidad terminal con suavizado (0.35)
+      const terminalKph = calculateDescentTerminalSpeed(slopePercent, userW);
+      const targetMps = terminalKph > 0 ? terminalKph / 3.6 : 0;
+      const smoothedMps =
+        currentSpeedMps + (targetMps - currentSpeedMps) * 0.35;
+      return toKph(Math.max(0, Math.min(maxSpeedMps, smoothedMps)));
+    }
+    // Pedaleando en descenso: resolver equilibrio con potencia (gravedad asistida)
+    return toKph(solveEquilibrium(power));
+  }
+
+  if (power <= 0) {
+    // Coast / desaceleracion por inercia desde la velocidad actual
+    const vMps = currentSpeedMps > 0 ? currentSpeedMps : 0;
+    const dragForce =
+      (0.5 * CdA * rho * Math.pow(vMps, 3)) / (vMps > 0 ? vMps : 1);
+    const netForce = dragForce + rollingGravityFactor; // N (negativo = frenado)
+    const accelMps2 = netForce / totalMass;
+    const vNextMps = Math.max(0, vMps - Math.max(0, -accelMps2) * dt);
+    return toKph(vNextMps);
+  }
+
+  // Plano/subida: Newton-Raphson (8 iteraciones) desde la velocidad actual
+  return toKph(solveEquilibrium(power));
+}
+
+/**
  * Determina la zona de potencia estándar de Coggan (Z1 a Z6) a partir de los vatios y el FTP.
  *
  * @param {number} watts - Potencia actual.

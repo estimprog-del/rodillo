@@ -135,6 +135,8 @@ export function createRouteSimulationController(state) {
     const gear = state.virtualGearsEnabled
       ? state.virtualGear
       : DEFAULT_VIRTUAL_GEAR;
+    // Pendiente real del terreno (sin ajuste de marcha virtual) para el calculo de velocidad fisica
+    state.realRouteSlope = preview.avgSlope;
     state.targetSlope = coerceSlope(
       calculateVirtualResistanceSlope(preview.avgSlope, gear),
     );

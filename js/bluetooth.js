@@ -992,6 +992,9 @@ function startSimulator(userWeight = 75.0) {
     );
 
     // Calculate Speed based on physics
+    // Nota: simulator.slope ya incorpora el ajuste de la marcha virtual (via
+    // calculateVirtualResistanceSlope), por lo que el factor de marcha NO debe
+    // aplicarse de nuevo aqui; onSpeedReceived solo aplica el factor en modo TRADITIONAL.
     const currentSpeed = calculateVirtualSpeed(
       simulator.power,
       simulator.slope,
