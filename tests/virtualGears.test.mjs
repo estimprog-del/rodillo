@@ -54,3 +54,24 @@ test("una marcha más dura aumenta la pendiente equivalente en llano", () => {
       calculateVirtualResistanceSlope(0, DEFAULT_VIRTUAL_GEAR),
   );
 });
+
+test("la marcha neutra envía la pendiente exacta del terreno a cualquier velocidad", () => {
+  for (const speed of [0, 20, 32, 50]) {
+    const sent = calculateVirtualResistanceSlope(4, DEFAULT_VIRTUAL_GEAR, {
+      flywheelSpeedKph: speed,
+      userWeight: 80,
+    });
+    assert.ok(Math.abs(sent - 4) < 1e-9, `a ${speed} km/h envio ${sent}`);
+  }
+});
+
+test("la compensación de resistencia crece con la velocidad del volante", () => {
+  const gear = DEFAULT_VIRTUAL_GEAR + 5;
+  const atRest = calculateVirtualResistanceSlope(0, gear, {
+    flywheelSpeedKph: 0,
+  });
+  const atSpeed = calculateVirtualResistanceSlope(0, gear, {
+    flywheelSpeedKph: 30,
+  });
+  assert.ok(atSpeed > atRest, `a 30 km/h ${atSpeed} deberia superar ${atRest}`);
+});

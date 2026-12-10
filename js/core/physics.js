@@ -256,6 +256,12 @@ export function calculatePhysicsSpeedKph({
     return Number.isFinite(speedKph) ? speedKph : 0.0;
   };
 
+  // Suavizado de aceleracion: converge al equilibrio sin saltos bruscos de 0 a 40 km/h.
+  const blendToEquilibrium = (vEquilibriumMps) => {
+    const blend = Math.min(1, 0.6 * dt);
+    return currentSpeedMps + (vEquilibriumMps - currentSpeedMps) * blend;
+  };
+
   if (isDescent) {
     if (power <= 0) {
       // Freewheeling: converger hacia la velocidad terminal con suavizado (0.35)
@@ -266,22 +272,26 @@ export function calculatePhysicsSpeedKph({
       return toKph(Math.max(0, Math.min(maxSpeedMps, smoothedMps)));
     }
     // Pedaleando en descenso: resolver equilibrio con potencia (gravedad asistida)
-    return toKph(solveEquilibrium(power));
+    return toKph(blendToEquilibrium(solveEquilibrium(power)));
   }
 
   if (power <= 0) {
-    // Coast / desaceleracion por inercia desde la velocidad actual
+    // Coast / inercia: la resistencia (aerodinamica + rodadura + gravedad) frena,
+    // salvo en pendientes suaves donde la gravedad aun puede empujar.
     const vMps = currentSpeedMps > 0 ? currentSpeedMps : 0;
     const dragForce =
       (0.5 * CdA * rho * Math.pow(vMps, 3)) / (vMps > 0 ? vMps : 1);
-    const netForce = dragForce + rollingGravityFactor; // N (negativo = frenado)
-    const accelMps2 = netForce / totalMass;
-    const vNextMps = Math.max(0, vMps - Math.max(0, -accelMps2) * dt);
+    const resistanceForce = dragForce + rollingGravityFactor; // N opuestos al avance
+    const accelMps2 = -resistanceForce / totalMass; // + = acelera
+    const vNextMps = Math.max(
+      0,
+      Math.min(maxSpeedMps, vMps + accelMps2 * dt),
+    );
     return toKph(vNextMps);
   }
 
   // Plano/subida: Newton-Raphson (8 iteraciones) desde la velocidad actual
-  return toKph(solveEquilibrium(power));
+  return toKph(blendToEquilibrium(solveEquilibrium(power)));
 }
 
 /**

@@ -82,31 +82,61 @@ export function getVirtualGearLabel(gear) {
  * Converts route grade into the grade sent to an interactive trainer.
  *
  * The default gear (11) is neutral, so route behaviour is preserved there.
- * The additive term makes gear changes effective on flat terrain while the
- * multiplicative term preserves the route gradient response.
+ *
+ * The resistance must compensate the fixed physical drivetrain (e.g. Zwift Cog).
+ * At flywheel speed v the trainer braking force is approximately
+ *   F(grade) = m*g*(grade + Crr) + 0.5*rho*CdA*v^2
+ * To emulate a virtual gear whose development is k times the neutral one, the
+ * force at the flywheel must equal k times the virtual bike force at speed k*v:
+ *   F = k * [m*g*(terrain + Crr) + 0.5*rho*CdA*(k*v)^2]
+ * Solving for the sent grade:
+ *   grade = k*(terrain + Crr) - Crr + (k^3 - 1)*0.5*rho*CdA*v^2/(m*g)
+ *
+ * The cubic term is what makes big gears actually heavy at speed: without it
+ * the aerodynamic resistance is not scaled and gear changes feel almost flat.
+ *
+ * @param {number} terrainSlope - Real terrain slope in %.
+ * @param {number} gear - Virtual gear (1..VIRTUAL_GEAR_COUNT).
+ * @param {Object} [options]
+ * @param {number} [options.flywheelSpeedKph=0] - Current trainer speed in km/h.
+ * @param {number} [options.userWeight=75] - Rider weight in kg.
+ * @returns {number} Slope in % to send to the trainer.
  */
-export function calculateVirtualResistanceSlope(terrainSlope, gear) {
+export function calculateVirtualResistanceSlope(terrainSlope, gear, options = {}) {
   const safeSlope = Number.isFinite(Number(terrainSlope))
     ? Number(terrainSlope)
     : 0;
 
   const selectedRatio = getVirtualGearRatio(gear);
   const neutralRatio = getVirtualGearRatio(DEFAULT_VIRTUAL_GEAR);
+  if (
+    !Number.isFinite(selectedRatio) ||
+    !Number.isFinite(neutralRatio) ||
+    neutralRatio <= 0
+  ) {
+    return safeSlope;
+  }
   const ratioFactor = selectedRatio / neutralRatio;
 
-  const WIND_FRICTION_SIM = 0.8;
-  const effectiveBaseSlope = safeSlope + WIND_FRICTION_SIM;
+  const speedKph = Number(options.flywheelSpeedKph);
+  const speedMps = Number.isFinite(speedKph) && speedKph > 0 ? speedKph / 3.6 : 0;
+  const weight = Number(options.userWeight);
+  const totalMass = (Number.isFinite(weight) && weight > 0 ? weight : 75) + 10;
+  const g = 9.81;
+  const Crr = 0.005;
+  const dragFactor = 0.5 * 1.225 * 0.32; // 0.5 * rho * CdA
 
-  let virtualSlope = effectiveBaseSlope * ratioFactor - WIND_FRICTION_SIM;
+  const slopeDecimal = safeSlope / 100;
+  const dragCorrection =
+    ((Math.pow(ratioFactor, 3) - 1) * dragFactor * speedMps * speedMps) /
+    (totalMass * g);
+
+  let virtualSlope =
+    (ratioFactor * (slopeDecimal + Crr) - Crr + dragCorrection) * 100;
 
   // Short gears must not turn flat terrain or climbs into artificial descents.
   if (safeSlope >= 0 && virtualSlope < 0) {
     virtualSlope = 0;
-  }
-
-  // Long gears soften descents; short gears retain the route's original grade.
-  if (safeSlope < 0) {
-    virtualSlope = ratioFactor > 1 ? safeSlope / ratioFactor : safeSlope;
   }
 
   return virtualSlope;
@@ -129,8 +159,9 @@ export function formatVirtualGearReference(chainring, cog) {
 export function formatVirtualGearLines(gear, chainring = null, cog = null) {
   const selectedGear = clampVirtualGear(gear);
   const ref = formatVirtualGearReference(chainring, cog);
+  const activeLabel = getVirtualGearLabel(selectedGear);
   return {
     number: t("gearNumber", { gear: selectedGear, total: VIRTUAL_GEAR_COUNT }),
-    ratio: ref ? `Ref. ${ref}` : "",
+    ratio: ref ? `${activeLabel} · Ref. ${ref}` : activeLabel,
   };
 }

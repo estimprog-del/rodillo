@@ -2015,6 +2015,22 @@ function applyVirtualSpeedFactor(speedKph) {
   return speed * getVirtualSpeedFactor();
 }
 
+/**
+ * Pendiente que se envia al rodillo para una pendiente base dada, compensando
+ * el desarrollo de la marcha virtual activa y la velocidad del volante.
+ */
+function getGearAdjustedSlope(baseSlope, gear = null) {
+  const activeGear = gear ?? (state.virtualGearsEnabled
+    ? state.virtualGear
+    : DEFAULT_VIRTUAL_GEAR);
+  return routeSimulation.coerceSlope(
+    calculateVirtualResistanceSlope(baseSlope, activeGear, {
+      flywheelSpeedKph: Number(state._lastRealSpeed) || 0,
+      userWeight: state.currentUser?.weight || 75,
+    }),
+  );
+}
+
 function onSpeedReceived(speedKph, hasWheelRevolution = speedKph > 0) {
   sensorConnections.onMetricReceived("speed");
   // Seguimiento de la velocidad real del rodillo (base para el modo hibrido en descenso)
@@ -2820,6 +2836,7 @@ async function startSession() {
     state.currentSlope = 0.0;
     state.targetSlope = 0.0;
     state.realRouteSlope = 0;
+    state.manualBaseSlope = 0.0;
     state.lastSlopeRampTime = Date.now();
 
     // Forzamos el estado inicial en el rodillo
@@ -3046,9 +3063,13 @@ function startTimerInterval() {
 
         // Auto-pause is based on the last detected wheel revolution, not on
         // residual speed values reported by a trainer or its motor.
+        // Strong pedaling (power/cadence) also counts as movement: a very short
+        // gear on a steep ramp can spin the flywheel below the speed threshold.
         if (
           state.lastWheelRevolutionTime &&
-          now - state.lastWheelRevolutionTime >= WHEEL_INACTIVITY_TIMEOUT_MS
+          now - state.lastWheelRevolutionTime >= WHEEL_INACTIVITY_TIMEOUT_MS &&
+          !(state.currentPower > 15) &&
+          !(state.currentCadence > 15)
         ) {
           state.currentSpeed = 0;
           state._descentSpeedSmoothed = null;
@@ -3844,10 +3865,7 @@ function changeVirtualGear(delta) {
 
   if (state.currentMode === "MANUAL" && state.isSessionActive) {
     // En modo manual la marcha virtual ajusta la resistencia sobre la pendiente base
-    const resistanceSlope = calculateVirtualResistanceSlope(
-      state.manualBaseSlope,
-      nextGear,
-    );
+    const resistanceSlope = getGearAdjustedSlope(state.manualBaseSlope, nextGear);
     state.currentSlope = resistanceSlope;
     applyTrainerSlope(resistanceSlope);
   }
@@ -3985,10 +4003,13 @@ function updateTrainerSlope(slope, immediate = false) {
 
   if (immediate || state.currentMode !== "ROUTE") {
     state.targetSlope = coerced;
-    state.currentSlope = coerced;
     state.manualBaseSlope = coerced;
+    // En manual se envia la pendiente compensada por la marcha virtual activa.
+    state.currentSlope = state.currentMode === "MANUAL"
+      ? getGearAdjustedSlope(coerced)
+      : coerced;
     syncSlopeDisplayLabels();
-    applyTrainerSlope(coerced);
+    applyTrainerSlope(state.currentSlope);
     return;
   }
 
@@ -4048,8 +4069,9 @@ function adjustManualPower(delta) {
 }
 
 function adjustManualSlope(delta) {
-  const newSlope = state.currentSlope + delta;
-  console.log(`[Manual Slope] Ajustando manualmente: ${state.currentSlope} -> ${newSlope}`);
+  // Los botones ajustan la pendiente base del terreno; la marcha se aplica al enviar.
+  const newSlope = state.manualBaseSlope + delta;
+  console.log(`[Manual Slope] Ajustando manualmente: ${state.manualBaseSlope} -> ${newSlope}`);
   updateTrainerSlope(newSlope, true);
 }
 

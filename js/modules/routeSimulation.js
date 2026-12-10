@@ -138,7 +138,10 @@ export function createRouteSimulationController(state) {
     // Pendiente real del terreno (sin ajuste de marcha virtual) para el calculo de velocidad fisica
     state.realRouteSlope = preview.avgSlope;
     state.targetSlope = coerceSlope(
-      calculateVirtualResistanceSlope(preview.avgSlope, gear),
+      calculateVirtualResistanceSlope(preview.avgSlope, gear, {
+        flywheelSpeedKph: Number(state._lastRealSpeed) || 0,
+        userWeight: state.currentUser?.weight || 75,
+      }),
     );
   }
 
