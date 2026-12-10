@@ -2015,6 +2015,51 @@ function applyVirtualSpeedFactor(speedKph) {
   return speed * getVirtualSpeedFactor();
 }
 
+// --- DEPURACION DE FISICA Y MARCHAS (local: abrir la app con ?debug en la URL) ---
+const physicsDebugLog = [];
+
+function isPhysicsDebugEnabled() {
+  try {
+    return (
+      new URLSearchParams(window.location.search).has("debug") ||
+      localStorage.getItem("rodilloint_debug") === "1"
+    );
+  } catch (e) {
+    return false;
+  }
+}
+
+function logPhysicsDebug(context = "") {
+  const gear = state.virtualGearsEnabled ? state.virtualGear : DEFAULT_VIRTUAL_GEAR;
+  const realism = Number.isFinite(Number(state.realismFactor))
+    ? Number(state.realismFactor)
+    : 1;
+  const sentSlope = Number(state.currentSlope) || 0;
+  const entry = {
+    t: new Date().toISOString(),
+    context,
+    mode: state.currentMode,
+    gear,
+    k: Number(calculateVirtualSpeedFactor(gear).toFixed(3)),
+    realSlope: Number((Number(state.realRouteSlope) || 0).toFixed(2)),
+    sentSlope: Number(sentSlope.toFixed(2)),
+    trainerGrade: Number(Math.max(-15, Math.min(20, sentSlope * realism)).toFixed(2)),
+    targetSlope: Number((Number(state.targetSlope) || 0).toFixed(2)),
+    power: Math.round(Number(state.currentPower) || 0),
+    cadence: Math.round(Number(state.currentCadence) || 0),
+    flywheelKph: Number((Number(state._lastRealSpeed) || 0).toFixed(1)),
+    speedKph: Number((Number(state.currentSpeed) || 0).toFixed(1)),
+  };
+  physicsDebugLog.push(entry);
+  if (physicsDebugLog.length > 1800) physicsDebugLog.shift();
+  if (!isPhysicsDebugEnabled()) return;
+  console.log(
+    `[Física] ${context} · pendiente real ${entry.realSlope}% · marcha ${entry.gear} (k ${entry.k}) · enviada ${entry.sentSlope}% (rodillo ${entry.trainerGrade}%) · potencia ${entry.power} W · cadencia ${entry.cadence} rpm · volante ${entry.flywheelKph} km/h · velocidad ${entry.speedKph} km/h`,
+  );
+}
+
+window.getPhysicsLog = () => physicsDebugLog;
+
 /**
  * Pendiente que se envia al rodillo para una pendiente base dada, compensando
  * el desarrollo de la marcha virtual activa y la velocidad del volante.
@@ -3084,6 +3129,7 @@ function startTimerInterval() {
             pauseTimer();
           }
         }
+        logPhysicsDebug("ROUTE");
       }
 
       // Modos controlados por pendiente o potencia (MANUAL/ERG): la velocidad se calcula con fisica
@@ -3101,6 +3147,7 @@ function startTimerInterval() {
           descentThreshold: state.descentSimThreshold,
         });
         setElText("metrics-speed", state.currentSpeed.toFixed(1));
+        logPhysicsDebug(state.currentMode);
       }
 
       // 2. Rampa de pendiente y Simulador (respetando calentamiento/enfriamiento planos)
@@ -3847,10 +3894,16 @@ function changeVirtualGear(delta) {
     }
     return;
   }
-  const nextGear = clampVirtualGear(state.virtualGear + delta);
-  if (nextGear === state.virtualGear) return;
+  const previousGear = state.virtualGear;
+  const nextGear = clampVirtualGear(previousGear + delta);
+  if (nextGear === previousGear) return;
 
   state.virtualGear = nextGear;
+  if (isPhysicsDebugEnabled()) {
+    console.log(
+      `[Marcha] ${previousGear} -> ${nextGear} · desarrollo ${getVirtualGearRatio(nextGear).toFixed(2)} · factor ${calculateVirtualSpeedFactor(nextGear).toFixed(3)}`,
+    );
+  }
   const userKey = state.currentUser?.uuid || state.currentUser?.id;
   if (userKey) state.virtualGearByUser[userKey] = nextGear;
   saveStateToLocalStorage();

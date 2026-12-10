@@ -4,6 +4,8 @@ import {
 } from "./virtualGears.js";
 
 const SLOPE_AVERAGE_METERS = 10;
+// Factor del suavizado exponencial de la pendiente de ruta (por tick de 1 s).
+const SLOPE_SMOOTHING_ALPHA = 0.2;
 
 export function getElevationAtDistance(distances, elevations, distanceKm) {
   if (elevations.length === 0) return 0;
@@ -135,10 +137,18 @@ export function createRouteSimulationController(state) {
     const gear = state.virtualGearsEnabled
       ? state.virtualGear
       : DEFAULT_VIRTUAL_GEAR;
+    // Suavizado exponencial (1 Hz): el ruido de elevacion del GPX (±1-2 m entre
+    // puntos) no debe mover la resistencia ni la velocidad. Una subida real dura
+    // minutos, asi que el retardo de ~5 s es imperceptible.
+    const previousSlope = Number.isFinite(Number(state.realRouteSlope))
+      ? Number(state.realRouteSlope)
+      : preview.avgSlope;
+    const smoothedSlope =
+      previousSlope + (preview.avgSlope - previousSlope) * SLOPE_SMOOTHING_ALPHA;
     // Pendiente real del terreno (sin ajuste de marcha virtual) para el calculo de velocidad fisica
-    state.realRouteSlope = preview.avgSlope;
+    state.realRouteSlope = smoothedSlope;
     state.targetSlope = coerceSlope(
-      calculateVirtualResistanceSlope(preview.avgSlope, gear, {
+      calculateVirtualResistanceSlope(smoothedSlope, gear, {
         flywheelSpeedKph: Number(state._lastRealSpeed) || 0,
         userWeight: state.currentUser?.weight || 75,
       }),

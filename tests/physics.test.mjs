@@ -50,6 +50,16 @@ test("en descenso sin potencia converge hacia la velocidad terminal", () => {
   assert.ok(speed <= terminal + 0.01, `no deberia superar la terminal ${terminal}, dio ${speed}`);
 });
 
+test("pedalear en descenso desde velocidad baja no se queda en 0", () => {
+  // Regresion: Newton divergia a negativo al inicio de rutas que empiezan en bajada.
+  const speed = calculatePhysicsSpeedKph({
+    powerWatts: 180,
+    realSlopePercent: -6,
+    currentSpeedKph: 0,
+  });
+  assert.ok(speed > 5, `deberia avanzar, dio ${speed}`);
+});
+
 test("pedalear en descenso supera la velocidad terminal", () => {
   const terminal = calculateDescentTerminalSpeed(-6, 75);
   const speed = calculatePhysicsSpeedKph({

@@ -234,14 +234,24 @@ export function calculatePhysicsSpeedKph({
     totalMass * g * Math.max(-0.08, slopeDecimal + Crr);
 
   const solveEquilibrium = (pWatts) => {
-    // Newton-Raphson: P = 0.5*CdA*rho*v^3 + rollingGravityFactor*v
-    let v = currentSpeedMps > 0.5 ? currentSpeedMps : 0.5;
+    // Newton-Raphson con salvaguarda de biseccion:
+    // P = 0.5*CdA*rho*v^3 + rollingGravityFactor*v
+    // En descenso rollingGravityFactor es negativo y Newton puede divergir a
+    // valores negativos desde velocidades bajas; la biseccion garantiza convergencia.
+    const dragK = 0.5 * CdA * rho;
+    const f = (v) => dragK * Math.pow(v, 3) + rollingGravityFactor * v - pWatts;
+    let lo = 0;
+    let hi = maxSpeedMps;
+    let v = currentSpeedMps > 0.5 ? Math.min(currentSpeedMps, hi) : 0.5;
     for (let i = 0; i < 8; i++) {
-      const f_v =
-        0.5 * CdA * rho * Math.pow(v, 3) + rollingGravityFactor * v - pWatts;
-      const f_prime_v = 1.5 * CdA * rho * Math.pow(v, 2) + rollingGravityFactor;
-      if (Math.abs(f_prime_v) < 0.0001) break;
-      const nextV = v - f_v / f_prime_v;
+      const fv = f(v);
+      const fpv = 3 * dragK * Math.pow(v, 2) + rollingGravityFactor;
+      if (fv > 0) hi = v;
+      else lo = v;
+      let nextV = fpv > 0.0001 ? v - fv / fpv : (lo + hi) / 2;
+      if (!Number.isFinite(nextV) || nextV < lo || nextV > hi) {
+        nextV = (lo + hi) / 2;
+      }
       if (Math.abs(nextV - v) < 0.01) {
         v = nextV;
         break;
