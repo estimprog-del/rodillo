@@ -60,6 +60,20 @@ test("pedalear en descenso desde velocidad baja no se queda en 0", () => {
   assert.ok(speed > 5, `deberia avanzar, dio ${speed}`);
 });
 
+test("con poca potencia en descenso la velocidad se queda junto al freewheeling", () => {
+  const terminal = calculateDescentTerminalSpeed(-3.5, 75);
+  const speed = calculatePhysicsSpeedKph({
+    powerWatts: 20,
+    realSlopePercent: -3.5,
+    currentSpeedKph: terminal,
+    userWeight: 75,
+  });
+  assert.ok(
+    Math.abs(speed - terminal) < 1,
+    `${speed} deberia estar cerca de la terminal ${terminal}`,
+  );
+});
+
 test("pedalear en descenso supera la velocidad terminal", () => {
   const terminal = calculateDescentTerminalSpeed(-6, 75);
   const speed = calculatePhysicsSpeedKph({

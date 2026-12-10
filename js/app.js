@@ -230,7 +230,7 @@ if ("serviceWorker" in navigator) {
 }
 
 
-const MAX_SLOPE_CHANGE_PER_SEC = 0.5;
+const MAX_SLOPE_CHANGE_PER_SEC = 1.0;
 const WHEEL_INACTIVITY_TIMEOUT_MS = 10000;
 const MAPTILER_API_KEY = import.meta.env.VITE_MAPTILER_API_KEY || "";
 const MAP_VIEW_MODES = ["2D", "3D_AEREO", "3D_FPV"];
@@ -3062,9 +3062,10 @@ function startTimerInterval() {
           (realSpeed > 1.5 || state.currentPower > 15 || state.currentCadence > 15);
         let simulated = false;
 
-        // Fisica unificada: potencia + pendiente real (freewheeling o pedaleo en bajada)
+        // Fisica unificada: potencia + pendiente real (freewheeling o pedaleo en bajada).
+        // Usa la potencia suavizada (3 s) para que la velocidad no salte con cada muestra.
         state.currentSpeed = calculatePhysicsSpeedKph({
-          powerWatts: state.currentPower,
+          powerWatts: state.power3s || state.currentPower,
           realSlopePercent: realSlope,
           userWeight: state.currentUser ? state.currentUser.weight : 75.0,
           currentSpeedKph: state.currentSpeed,
@@ -3139,7 +3140,7 @@ function startTimerInterval() {
             ? Number(state.manualBaseSlope) || 0
             : 0;
         state.currentSpeed = calculatePhysicsSpeedKph({
-          powerWatts: state.currentPower,
+          powerWatts: state.power3s || state.currentPower,
           realSlopePercent: manualSlope,
           userWeight: state.currentUser ? state.currentUser.weight : 75.0,
           currentSpeedKph: state.currentSpeed,
@@ -4085,8 +4086,9 @@ function stepSlopeRamp(now = Date.now()) {
   }
 
   const deltaSec = (now - state.lastSlopeRampTime) / 1000;
-  // Bajamos a 1.5s para asegurar que entre en cada ciclo de 2s del timer
-  if (deltaSec < 1.5) return;
+  // El timer de sesion es de 1 s: con 0.9 s la rampa se aplica en cada tick
+  // (con 1.5 s se saltaba uno y se enviaban pasos dobles de 1%).
+  if (deltaSec < 0.9) return;
   state.lastSlopeRampTime = now;
 
   const target = state.targetSlope;

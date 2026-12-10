@@ -176,13 +176,18 @@ export function calculateDescentTerminalSpeed(slope, userWeight = 75.0) {
   return Number.isFinite(speedKph) ? parseFloat(speedKph.toFixed(1)) : 0.0;
 }
 
+// Potencia (W) a partir de la cual el pedaleo en descenso cuenta al 100%:
+// por debajo, la velocidad se aproxima al freewheeling puro.
+const DESCENT_POWER_FULL_W = 150;
+
 /**
  * Calcula la velocidad (km/h) combinando la fisica de pedal (potencia + pendiente real)
  * y el frenado por gravedad (freewheeling) en descensos.
  *
- * - Descenso (slope < descentThreshold) con potencia activa: resuelve el equilibrio
- *   aerodinamico + rodadura + gravedad con la potencia real del ciclista (la gravedad
- *   en descenso entra como fuerza asistida), por lo que la velocidad supera a la terminal.
+ * - Descenso (slope < descentThreshold) con potencia activa: parte de la velocidad
+ *   terminal por gravedad y añade la contribucion del pedaleo segun la potencia
+ *   (ponderada hasta DESCENT_POWER_FULL_W), evitando que la velocidad se dispare
+ *   con apenas esfuerzo.
  * - Descenso (slope < descentThreshold) sin potencia: delega en calculateDescentTerminalSpeed
  *   con suavizado (factor 0.35).
  * - Plano/subida (slope >= descentThreshold): resuelve P = v * (fGravity + fRolling + drag)
@@ -273,16 +278,22 @@ export function calculatePhysicsSpeedKph({
   };
 
   if (isDescent) {
+    const terminalKph = calculateDescentTerminalSpeed(slopePercent, userW);
+    const terminalMps = terminalKph > 0 ? terminalKph / 3.6 : 0;
     if (power <= 0) {
       // Freewheeling: converger hacia la velocidad terminal con suavizado (0.35)
-      const terminalKph = calculateDescentTerminalSpeed(slopePercent, userW);
-      const targetMps = terminalKph > 0 ? terminalKph / 3.6 : 0;
       const smoothedMps =
-        currentSpeedMps + (targetMps - currentSpeedMps) * 0.35;
+        currentSpeedMps + (terminalMps - currentSpeedMps) * 0.35;
       return toKph(Math.max(0, Math.min(maxSpeedMps, smoothedMps)));
     }
-    // Pedaleando en descenso: resolver equilibrio con potencia (gravedad asistida)
-    return toKph(blendToEquilibrium(solveEquilibrium(power)));
+    // Pedaleando en descenso: la gravedad marca la base (freewheeling) y la
+    // potencia del ciclista solo añade velocidad a partir de un esfuerzo real.
+    // Con poca potencia la velocidad se queda pegada a la terminal.
+    const equilibriumMps = solveEquilibrium(power);
+    const powerWeight = Math.min(1, power / DESCENT_POWER_FULL_W);
+    const targetMps =
+      terminalMps + (equilibriumMps - terminalMps) * powerWeight;
+    return toKph(blendToEquilibrium(targetMps));
   }
 
   if (power <= 0) {
