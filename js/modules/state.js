@@ -125,8 +125,9 @@ export function saveStateToLocalStorage() {
     state.fpvZoomByUser[userKey] = state.fpvZoomLevel;
   }
 
+  // `currentUser` no se persiste aquí: el perfil activo vive en IndexedDB y se
+  // resuelve con `rodilloint_userId` (evita dos fuentes de verdad del peso/FTP).
   const persistableState = {
-    currentUser: state.currentUser,
     currentMode: state.currentMode,
     realismFactor: state.realismFactor,
     mapType: state.mapType,
@@ -188,7 +189,8 @@ export function loadStateFromLocalStorage() {
       localStorage.removeItem("rodilloint_state");
       return;
     }
-    state.currentUser = parsed.currentUser;
+    // Compatibilidad: los estados antiguos podían incluir `currentUser`;
+    // se ignora a propósito y se resuelve desde IndexedDB al arrancar.
     state.currentMode = parsed.currentMode;
     state.realismFactor = parsed.realismFactor || 1.0;
     state.mapType = parsed.mapType || 'maplibre';
@@ -309,13 +311,23 @@ export function loadStateFromLocalStorage() {
   }
 }
 
+// Lee un ajuste guardado por usuario aceptando la clave uuid o el id numérico
+// (los backups antiguos podían guardar con id y los nuevos con uuid).
+function getPerUserValue(map, user) {
+  if (!map || !user) return undefined;
+  if (user.uuid !== undefined && user.uuid !== null && map[user.uuid] !== undefined) {
+    return map[user.uuid];
+  }
+  return map[user.id];
+}
+
 export function loadWorkoutLayoutForUser(user) {
   const userKey = user?.uuid || user?.id;
-  const savedFpvZoom = Number(userKey && state.fpvZoomByUser[userKey]);
+  const savedFpvZoom = Number(getPerUserValue(state.fpvZoomByUser, user));
   state.fpvZoomLevel = Number.isFinite(savedFpvZoom)
     ? Math.max(12, Math.min(24, savedFpvZoom))
     : 20;
-  state.workoutLayout = (userKey && state.workoutLayouts[userKey]) || "auto";
+  state.workoutLayout = getPerUserValue(state.workoutLayouts, user) || "auto";
   const isMobilePortrait = window.matchMedia(
     "(max-width: 768px) and (orientation: portrait)",
   ).matches;
@@ -338,11 +350,12 @@ export function loadWorkoutLayoutForUser(user) {
       };
   state.workoutPanels = {
     ...defaultPanels,
-    ...((userKey && state.workoutPanelsByUser[userKey]) || {}),
+    ...(getPerUserValue(state.workoutPanelsByUser, user) || {}),
   };
-  state.fullscreenPreference = (userKey && state.fullscreenByUser[userKey]) === true;
-  state.virtualGear = userKey && state.virtualGearByUser[userKey]
-    ? clampVirtualGear(state.virtualGearByUser[userKey])
+  state.fullscreenPreference = getPerUserValue(state.fullscreenByUser, user) === true;
+  const savedVirtualGear = getPerUserValue(state.virtualGearByUser, user);
+  state.virtualGear = savedVirtualGear
+    ? clampVirtualGear(savedVirtualGear)
     : DEFAULT_VIRTUAL_GEAR;
 
   // Plato/piñón y opciones de ruta (calentamiento/enfriamiento) por perfil.
@@ -351,7 +364,7 @@ export function loadWorkoutLayoutForUser(user) {
   const gearSetupByUser = state.virtualGearSetupByUser || {};
   if (
     userKey &&
-    !gearSetupByUser[userKey] &&
+    getPerUserValue(gearSetupByUser, user) === undefined &&
     Object.keys(gearSetupByUser).length === 0 &&
     (state.virtualGearChainring || state.virtualGearCog)
   ) {
@@ -361,7 +374,7 @@ export function loadWorkoutLayoutForUser(user) {
     };
     migratedPerUserSettings = true;
   }
-  const gearSetup = userKey ? gearSetupByUser[userKey] : null;
+  const gearSetup = getPerUserValue(gearSetupByUser, user);
   state.virtualGearChainring = Number.isFinite(Number(gearSetup?.chainring))
     ? Math.round(Number(gearSetup.chainring))
     : null;
@@ -372,7 +385,7 @@ export function loadWorkoutLayoutForUser(user) {
   const routeOptionsByUser = state.routeOptionsByUser || {};
   if (
     userKey &&
-    !routeOptionsByUser[userKey] &&
+    getPerUserValue(routeOptionsByUser, user) === undefined &&
     Object.keys(routeOptionsByUser).length === 0 &&
     (state.routeWarmupEnabled || state.routeCooldownEnabled)
   ) {
@@ -382,7 +395,7 @@ export function loadWorkoutLayoutForUser(user) {
     };
     migratedPerUserSettings = true;
   }
-  const routeOptions = userKey ? routeOptionsByUser[userKey] : null;
+  const routeOptions = getPerUserValue(routeOptionsByUser, user);
   state.routeWarmupEnabled = routeOptions?.warmup === true;
   state.routeCooldownEnabled = routeOptions?.cooldown === true;
   if (migratedPerUserSettings) saveStateToLocalStorage();
@@ -392,7 +405,7 @@ export function loadWorkoutLayoutForUser(user) {
   const mappingByUser = state.zwiftClickMappingByUser || {};
   if (userKey) {
     if (
-      !mappingByUser[userKey] &&
+      getPerUserValue(mappingByUser, user) === undefined &&
       Object.keys(mappingByUser).length === 0 &&
       state.zwiftClickMapping &&
       !state.zwiftClickMapping.LEFT &&
@@ -402,7 +415,7 @@ export function loadWorkoutLayoutForUser(user) {
       state.zwiftClickMappingByUser = mappingByUser;
       saveStateToLocalStorage();
     }
-    state.zwiftClickMapping = mappingByUser[userKey] || null;
+    state.zwiftClickMapping = getPerUserValue(mappingByUser, user) || null;
   } else {
     state.zwiftClickMapping = null;
   }

@@ -1,4 +1,4 @@
-import { state, saveStateToLocalStorage } from "./state.js";
+import { state, saveStateToLocalStorage, loadStateFromLocalStorage } from "./state.js";
 import { showToast, showConfirm } from "./toast.js";
 import { DbManager } from "../db.js";
 import { encryptBackupJson, decryptBackupJson, isEncryptedBackup, DEFAULT_BACKUP_PASSWORD } from "../utils/backupCrypto.js";
@@ -765,17 +765,21 @@ export async function syncGoogleOnUserScreen(expectedEmail = null) {
               const plain = await decryptBackupJson(parsed, DEFAULT_BACKUP_PASSWORD);
               parsed = JSON.parse(plain);
             }
-            await DbManager.mergeBackupData(parsed);
+            const mergeResult = await DbManager.mergeBackupData(parsed);
+            // Refrescar el estado en memoria con los ajustes restaurados
+            // (Plato/Piñón, paneles…) antes de seleccionar el perfil.
+            loadStateFromLocalStorage();
             showToast("Datos sincronizados desde Google Drive.", "success");
 
-            // Auto-vincular Google al perfil si este no tiene email asociado
+            // Auto-vincular Google al perfil restaurado si aún no tiene email
             // (porque provenía de un backup local sin cuenta Google).
-            const usersAfterMerge = await DbManager.getAllUsers();
-            const mergedUser = usersAfterMerge.find((u) => u.id === state.currentUser?.id);
+            const mergedUserId = mergeResult?.userMap?.get(Number(parsed.userId));
+            const mergedUser = mergedUserId
+              ? await DbManager.getUserById(mergedUserId)
+              : null;
             if (mergedUser && !mergedUser.googleEmail) {
               const updated = { ...mergedUser, googleEmail: accountEmail, updatedAt: Date.now() };
               await DbManager.updateUser(updated);
-              state.currentUser = updated;
             }
           } else {
             showToast(t("googleNoPrevBackup"), "info");

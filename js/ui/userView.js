@@ -1,6 +1,6 @@
 // js/ui/userView.js - Gestión de perfiles de usuario
 import { DbManager } from "../db.js";
-import { state, loadWorkoutLayoutForUser } from "../modules/state.js";
+import { state, loadWorkoutLayoutForUser, saveStateToLocalStorage } from "../modules/state.js";
 import { hideModal } from "../modules/ui.js";
 import { showToast, showConfirm } from "../modules/toast.js";
 import { loadDashboardHeader } from "./dashboard.js";
@@ -259,6 +259,8 @@ export function selectUser(user) {
   if (user?.language) setLanguage(user.language);
   loadWorkoutLayoutForUser(user);
   localStorage.setItem("rodilloint_userId", user.id);
+  // Mantener `rodilloint_state.currentUser` sincronizado con el perfil activo.
+  saveStateToLocalStorage();
   if (_navigateTo) _navigateTo("dashboard");
 }
 
@@ -363,6 +365,8 @@ export async function handleEditUserSubmit(e) {
   try {
     await DbManager.updateUser(updatedUser);
     state.currentUser = updatedUser;
+    // Persistir también en localStorage para que no quede un peso/FTP antiguo.
+    saveStateToLocalStorage();
     hideModal("edit-user");
     loadDashboardHeader();
     showToast(t("toast.profileUpdated"), "success");

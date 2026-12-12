@@ -2,6 +2,13 @@
 import { sanitizeName } from "./utils/sanitize.js";
 import { t } from "./core/i18n.js";
 import { encryptBackupJson, DEFAULT_BACKUP_PASSWORD } from "./utils/backupCrypto.js";
+import {
+  planUserMerge,
+  planSessionMerge,
+  planSavedRouteMerge,
+  planRecordMerge,
+  planSensorDataMerge,
+} from "./utils/backupMerge.js";
 
 const DB_NAME = 'RodilloIntDB';
 const DB_VERSION = 4;
@@ -14,6 +21,14 @@ function validateUserName(name) {
     throw new Error('El nombre del perfil debe tener entre 1 y 80 caracteres.');
   }
   return clean;
+}
+
+function safeUserName(name) {
+  try {
+    return validateUserName(name);
+  } catch (e) {
+    return String(name || "Usuario").trim().slice(0, 80) || "Usuario";
+  }
 }
 
 function initDb() {
@@ -864,6 +879,104 @@ export async function importAllData(file) {
     return false;
   }
 }
+// Claves de localStorage que describen este dispositivo o la sesión en curso.
+// Un backup de otro dispositivo no debe sobrescribirlas.
+const DEVICE_LOCAL_STORAGE_KEYS = new Set([
+  'rodilloint_userId',
+  'rodilloint_active_session',
+]);
+
+// Mapas de `rodilloint_state` cuyas claves son el uuid/id de un usuario.
+const USER_SCOPED_STATE_MAPS = [
+  'fpvZoomByUser',
+  'workoutLayouts',
+  'workoutPanelsByUser',
+  'fullscreenByUser',
+  'virtualGearByUser',
+  'virtualGearSetupByUser',
+  'routeOptionsByUser',
+  'zwiftClickMappingByUser',
+];
+
+// Copia ajustes por usuario de una clave remota a la clave local equivalente
+// (p. ej. Plato/Piñón guardados bajo el uuid del otro dispositivo).
+function remapUserScopedSettings(remoteState, localState, userKeyAliases) {
+  if (!userKeyAliases || userKeyAliases.size === 0) return;
+  for (const mapKey of USER_SCOPED_STATE_MAPS) {
+    const remoteMap = remoteState[mapKey];
+    if (!remoteMap || typeof remoteMap !== 'object' || Array.isArray(remoteMap)) continue;
+    const localMap = localState && typeof localState[mapKey] === 'object'
+      ? localState[mapKey]
+      : null;
+    const merged = { ...remoteMap };
+    // Conserva ajustes locales que el backup no traiga; los remotos mandan
+    // en las claves compartidas (es una restauración).
+    if (localMap) {
+      for (const [key, value] of Object.entries(localMap)) {
+        if (!(key in merged)) merged[key] = value;
+      }
+    }
+    for (const [sourceKey, value] of Object.entries(remoteMap)) {
+      const targetKey = userKeyAliases.get(sourceKey);
+      if (!targetKey || targetKey in merged) continue;
+      merged[targetKey] = value;
+    }
+    remoteState[mapKey] = merged;
+  }
+}
+
+/**
+ * Decide qué entradas de localStorage se restauran desde un backup.
+ * - Nunca restaura el puntero al usuario activo ni la sesión en curso.
+ * - En `rodilloint_state` conserva el `currentUser` local, porque el perfil
+ *   activo se resuelve desde IndexedDB (que sí se fusiona por `updatedAt`).
+ *   Así un backup antiguo no puede pisar el peso/FTP del perfil activo.
+ * - Si se conoce el remapeo de usuarios, migra los ajustes guardados por uuid/id.
+ */
+export function getRestorableLocalStorageEntries(
+  backupLocalStorage,
+  localStateRaw = null,
+  userKeyAliases = null,
+) {
+  const entries = {};
+  if (!backupLocalStorage || typeof backupLocalStorage !== 'object') return entries;
+
+  for (const [key, value] of Object.entries(backupLocalStorage)) {
+    if (!key.startsWith('rodilloint_') || typeof value !== 'string') continue;
+    if (DEVICE_LOCAL_STORAGE_KEYS.has(key)) continue;
+
+    if (key === 'rodilloint_state') {
+      let remoteState;
+      try {
+        remoteState = JSON.parse(value);
+      } catch (e) {
+        continue;
+      }
+      if (!remoteState || typeof remoteState !== 'object' || Array.isArray(remoteState)) continue;
+
+      let localState = null;
+      if (typeof localStateRaw === 'string') {
+        try {
+          localState = JSON.parse(localStateRaw);
+        } catch (e) {
+          localState = null;
+        }
+      }
+      if (localState && typeof localState === 'object' && 'currentUser' in localState) {
+        remoteState.currentUser = localState.currentUser;
+      } else {
+        delete remoteState.currentUser;
+      }
+      remapUserScopedSettings(remoteState, localState, userKeyAliases);
+      entries[key] = JSON.stringify(remoteState);
+      continue;
+    }
+
+    entries[key] = value;
+  }
+  return entries;
+}
+
 export async function mergeBackupData(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     throw new Error('El archivo no contiene un backup válido de RodilloInt.');
@@ -890,84 +1003,149 @@ export async function mergeBackupData(data) {
   const db = await initDb();
   const now = Date.now();
 
+  const userMap = new Map();
+  const userKeyAliases = new Map();
   if (Array.isArray(data.users)) {
-    for (const remote of data.users) {
-      if (!remote || typeof remote !== 'object') continue;
-      const remoteId = Number(remote.id);
-      let local = null;
-      if (Number.isFinite(remoteId)) {
-        local = await getUserById(remoteId);
+    const localUsers = await getAllUsers();
+    const localUserById = new Map(localUsers.map((user) => [Number(user.id), user]));
+    const remoteUserById = new Map(
+      data.users
+        .filter((user) => user && Number.isFinite(Number(user.id)))
+        .map((user) => [Number(user.id), user]),
+    );
+    const decisions = planUserMerge(localUsers, data.users, now);
+    for (const decision of decisions) {
+      if (decision.action === 'keep') {
+        userMap.set(decision.remoteId, decision.localId);
+        continue;
       }
-      const remoteUpdated = Number(remote.updatedAt) || 0;
-      const localUpdated = Number(local?.updatedAt) || 0;
-      if (!local || remoteUpdated >= localUpdated) {
-        let safeName = "Usuario";
-        try {
-          safeName = validateUserName(remote.name);
-        } catch (e) {
-          safeName = String(remote.name || "Usuario").trim().slice(0, 80) || "Usuario";
-        }
-        const mergedUser = {
-          ...remote,
-          name: safeName,
-          updatedAt: remoteUpdated || now,
-        };
+      const userToSave = {
+        ...decision.user,
+        uuid: decision.user.uuid
+          || globalThis.crypto?.randomUUID?.()
+          || Math.random().toString(36).substring(2, 15),
+        name: safeUserName(decision.user.name),
+      };
+      if (decision.action === 'update') {
         await new Promise((resolve, reject) => {
           const transaction = db.transaction(['users'], 'readwrite');
-          const request = transaction.objectStore('users').put(mergedUser);
+          const request = transaction.objectStore('users').put(userToSave);
           request.onsuccess = () => resolve(request.result);
           request.onerror = () => reject(request.error);
         });
+        localUserById.set(decision.localId, userToSave);
+        userMap.set(decision.remoteId, decision.localId);
+        continue;
+      }
+      // El id remoto no existe o pertenece a otro perfil: insertar con id local nuevo.
+      const { id, ...userWithoutId } = userToSave;
+      const newId = await new Promise((resolve, reject) => {
+        const transaction = db.transaction(['users'], 'readwrite');
+        const request = transaction.objectStore('users').add(userWithoutId);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      localUserById.set(Number(newId), { ...userWithoutId, id: Number(newId) });
+      userMap.set(decision.remoteId, Number(newId));
+    }
+
+    // Alias de claves por usuario (uuid/id): los ajustes por perfil (Plato y
+    // Piñón, paneles, mapeos…) se guardan con la clave del dispositivo de origen.
+    const addAlias = (source, target) => {
+      if (source === undefined || source === null || source === '') return;
+      const from = String(source);
+      const to = String(target);
+      if (from !== to) userKeyAliases.set(from, to);
+    };
+    const initialLocalIds = new Set(localUsers.map((user) => Number(user.id)));
+    for (const [remoteId, localId] of userMap) {
+      const remote = remoteUserById.get(remoteId);
+      const local = localUserById.get(localId);
+      const target = local?.uuid || localId;
+      // El uuid es único: siempre se puede migrar. El id numérico solo si es
+      // el mismo perfil o si ese id no existía antes en este dispositivo.
+      addAlias(remote?.uuid, target);
+      if (remoteId === localId || !initialLocalIds.has(remoteId)) {
+        addAlias(remoteId, target);
       }
     }
   }
 
+  const sessionMap = new Map();
   if (Array.isArray(data.sessions)) {
-    for (const remote of data.sessions) {
-      if (!remote || typeof remote !== 'object') continue;
-      const remoteId = Number(remote.id);
-      let local = null;
-      if (Number.isFinite(remoteId)) {
-        local = await getSessionById(remoteId);
+    const localSessions = await getAllSessions();
+    const decisions = planSessionMerge(localSessions, data.sessions, userMap, now);
+    for (const decision of decisions) {
+      if (decision.action === 'keep') {
+        sessionMap.set(decision.remoteId, decision.localId);
+        continue;
       }
-      const remoteUpdated = Number(remote.updatedAt) || 0;
-      const localUpdated = Number(local?.updatedAt) || 0;
-      if (!local || remoteUpdated >= localUpdated) {
-        const mergedSession = { ...remote, updatedAt: remoteUpdated || now };
+      if (decision.action === 'update') {
         await new Promise((resolve, reject) => {
           const transaction = db.transaction(['sessions'], 'readwrite');
-          const request = transaction.objectStore('sessions').put(mergedSession);
+          const request = transaction.objectStore('sessions').put(decision.session);
           request.onsuccess = () => resolve(request.result);
           request.onerror = () => reject(request.error);
         });
+        sessionMap.set(decision.remoteId, decision.localId);
+        continue;
       }
+      // El id remoto choca con otra sesión local: insertar con id nuevo.
+      const { id, ...sessionWithoutId } = decision.session;
+      const newId = await new Promise((resolve, reject) => {
+        const transaction = db.transaction(['sessions'], 'readwrite');
+        const request = transaction.objectStore('sessions').add(sessionWithoutId);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      sessionMap.set(decision.remoteId, Number(newId));
     }
   }
 
   if (Array.isArray(data.saved_routes)) {
-    for (const remote of data.saved_routes) {
-      if (!remote || typeof remote !== 'object') continue;
-      const remoteId = Number(remote.id);
-      let local = null;
-      if (Number.isFinite(remoteId)) {
-        local = await new Promise((resolve, reject) => {
-          const transaction = db.transaction(['saved_routes'], 'readonly');
-          const request = transaction.objectStore('saved_routes').get(remoteId);
-          request.onsuccess = () => resolve(request.result || null);
-          request.onerror = () => reject(request.error);
-        });
-      }
-      const remoteUpdated = Number(remote.updatedAt) || 0;
-      const localUpdated = Number(local?.updatedAt) || 0;
-      if (!local || remoteUpdated >= localUpdated) {
-        const mergedRoute = { ...remote, updatedAt: remoteUpdated || now };
+    const localRoutes = await new Promise((resolve, reject) => {
+      const transaction = db.transaction(['saved_routes'], 'readonly');
+      const request = transaction.objectStore('saved_routes').getAll();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error);
+    });
+    const decisions = planSavedRouteMerge(localRoutes, data.saved_routes, userMap, now);
+    for (const decision of decisions) {
+      if (decision.action === 'keep') continue;
+      if (decision.action === 'update') {
         await new Promise((resolve, reject) => {
           const transaction = db.transaction(['saved_routes'], 'readwrite');
-          const request = transaction.objectStore('saved_routes').put(mergedRoute);
+          const request = transaction.objectStore('saved_routes').put(decision.route);
           request.onsuccess = () => resolve(request.result);
           request.onerror = () => reject(request.error);
         });
+        continue;
       }
+      const { id, ...routeWithoutId } = decision.route;
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction(['saved_routes'], 'readwrite');
+        const request = transaction.objectStore('saved_routes').add(routeWithoutId);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+  }
+
+  if (Array.isArray(data.records)) {
+    const localRecords = await new Promise((resolve, reject) => {
+      const transaction = db.transaction(['records'], 'readonly');
+      const request = transaction.objectStore('records').getAll();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error);
+    });
+    const recordsToInsert = planRecordMerge(localRecords, data.records, userMap);
+    for (const record of recordsToInsert) {
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction(['records'], 'readwrite');
+        const request = transaction.objectStore('records').add(record);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
     }
   }
 
@@ -980,28 +1158,23 @@ export async function mergeBackupData(data) {
       request.onerror = () => reject(request.error);
     });
     const existingKeys = new Set(allExisting.map((point) => `${point.sessionId}:${point.timestamp}`));
-
-    for (const remote of data.sensor_data) {
-      if (!remote || typeof remote !== 'object') continue;
-      const sessionId = Number(remote.sessionId);
-      if (!Number.isFinite(sessionId)) continue;
-      const key = `${sessionId}:${Number(remote.timestamp)}`;
-      if (existingKeys.has(key)) continue;
-      await insertSensorData({ ...remote, updatedAt: Number(remote.updatedAt) || now });
-      existingKeys.add(key);
-    }
+    // La telemetría se reasigna a las sesiones locales y se descarta si su
+    // sesión no venía en el backup (evita adjuntarla a otro perfil).
+    const pointsToInsert = planSensorDataMerge(data.sensor_data, sessionMap, existingKeys);
+    if (pointsToInsert.length > 0) await insertSensorDataBulk(pointsToInsert);
   }
 
   if (data.localStorage && typeof data.localStorage === 'object') {
-    Object.entries(data.localStorage).forEach(([key, value]) => {
-      if (key.startsWith('rodilloint_') && typeof value === 'string') {
-        localStorage.setItem(key, value);
-      }
-    });
+    const entries = getRestorableLocalStorageEntries(
+      data.localStorage,
+      localStorage.getItem('rodilloint_state'),
+      userKeyAliases,
+    );
+    Object.entries(entries).forEach(([key, value]) => localStorage.setItem(key, value));
   }
 
   localStorage.setItem('rodilloint_last_google_sync', new Date().toISOString());
-  return true;
+  return { userMap, sessionMap, userKeyAliases };
 }
 
 // Export database functions globally
