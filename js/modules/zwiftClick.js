@@ -25,6 +25,14 @@ const CHAR_SYNC_RX_RIDE = "00000003-0000-1000-8000-00805f9b34fb";
 const CHAR_SYNC_TX_RIDE = "00000004-0000-1000-8000-00805f9b34fb";
 
 const RIDEON = new Uint8Array([0x52, 0x69, 0x64, 0x65, 0x4f, 0x6e]); // "RideOn"
+// Opcode RESET (Zwift protocol, zp.pbenum Opcode.RESET = 24). Enviar este
+// comando reinicia el puck; lo usamos como keep-alive para evitar el bloqueo
+// de ~60s del Click v2 izquierdo cuando no se desbloquea via Zwift/Rouvy.
+// BikeControl usa la misma estrategia ("restart every minute").
+const RESET_CMD = new Uint8Array([0x18]);
+const KEEP_ALIVE_RESET_MS = 45000; // antes del bloqueo de ~60s
+const RECONNECT_DELAY_MS = 1500;
+const MAX_AUTO_RECONNECTS = 8;
 
 // Las notificaciones BLE llegan decenas de veces por segundo. Para no llenar
 // la consola en producción, los logs detallados solo se activan con
@@ -265,10 +273,36 @@ export function restoreZwiftClickMapping(side = null) {
 // Intervalo para el heartbeat preventivo (ms).
 const HEARTBEAT_INTERVAL_MS = 20000;
 
+function createConnectionState() {
+  return {
+    device: null,
+    server: null,
+    asyncChar: null,
+    syncRx: null,
+    status: "DESCONECTADO",
+    battery: null,
+    batteryWarned10: false,
+    batteryWarned5: false,
+    lastMask: null,
+    pressed: new Set(),
+    pressedSince: new Map(),
+    lastEventTime: 0,
+    buttonPressCount: 0,
+    unlockHintShown: false,
+    unlockHintTimer: null,
+    heartbeatTimer: null,
+    keepAliveResetTimer: null,
+    autoReconnectTimer: null,
+    autoReconnectAttempts: 0,
+    userDisconnected: false,
+    isResetting: false,
+  };
+}
+
 // Estado por lado
 const connections = {
-  LEFT: { device: null, server: null, asyncChar: null, syncRx: null, status: "DESCONECTADO", battery: null, batteryWarned10: false, batteryWarned5: false, lastMask: null, pressed: new Set(), pressedSince: new Map(), lastEventTime: 0, buttonPressCount: 0, unlockHintShown: false, unlockHintTimer: null, heartbeatTimer: null },
-  RIGHT: { device: null, server: null, asyncChar: null, syncRx: null, status: "DESCONECTADO", battery: null, batteryWarned10: false, batteryWarned5: false, lastMask: null, pressed: new Set(), pressedSince: new Map(), lastEventTime: 0, buttonPressCount: 0, unlockHintShown: false, unlockHintTimer: null, heartbeatTimer: null },
+  LEFT: createConnectionState(),
+  RIGHT: createConnectionState(),
 };
 
 // Bloqueo de conexiones concurrentes por lado (evita doble requestDevice/gatt.connect)
@@ -296,6 +330,20 @@ function clearUnlockHintTimer(side) {
   conn.unlockHintTimer = null;
 }
 
+function clearKeepAliveResetTimer(side) {
+  const conn = connections[side];
+  if (!conn || !conn.keepAliveResetTimer) return;
+  clearTimeout(conn.keepAliveResetTimer);
+  conn.keepAliveResetTimer = null;
+}
+
+function clearAutoReconnectTimer(side) {
+  const conn = connections[side];
+  if (!conn || !conn.autoReconnectTimer) return;
+  clearTimeout(conn.autoReconnectTimer);
+  conn.autoReconnectTimer = null;
+}
+
 function scheduleUnlockHint(side) {
   const conn = connections[side];
   if (!conn) return;
@@ -309,11 +357,11 @@ function scheduleUnlockHint(side) {
     conn.unlockHintShown = true;
     const sideName = side === "LEFT" ? "izquierdo" : "derecho";
     showToast(
-      `Click ${sideName}: conectado pero sin pulsaciones. Si los botones no responden, abre Zwift una vez al día: el Click v2 se bloquea cada ~24 h.`,
+      `Click ${sideName}: conectado pero sin pulsaciones. Se intentara un reinicio automatico para evitar el bloqueo del Click v2. Si sigue sin responder, abre Zwift/Rouvy una vez para desbloquearlo 24 h.`,
       "warning",
       12000,
     );
-    // También por el pinganillo (prioridad: es un aviso puntual y hay que oírlo
+    // Tambien por el pinganillo (prioridad: es un aviso puntual y hay que oirlo
     // aunque el director de carrera acabe de hablar).
     speak(
       t("voice.clickNoPulse", { side: sideName }),
@@ -322,6 +370,69 @@ function scheduleUnlockHint(side) {
   }, UNLOCK_HINT_DELAY_MS);
 }
 
+function scheduleKeepAliveReset(side) {
+  const conn = connections[side];
+  if (!conn) return;
+  clearKeepAliveResetTimer(side);
+  conn.keepAliveResetTimer = setTimeout(async () => {
+    conn.keepAliveResetTimer = null;
+    if (conn.status !== "CONECTADO" || !conn.syncRx || conn.userDisconnected) return;
+    // Evitar resetear mientras el usuario esta manteniendo un boton.
+    if (conn.pressed && conn.pressed.size > 0) {
+      scheduleKeepAliveReset(side);
+      return;
+    }
+
+    // Si ya hemos recibido pulsaciones, el mando esta desbloqueado/funcionando.
+    // No lo reiniciamos para no introducir cortes de 1-2s innecesarios.
+    // (El bloqueo del Click v2 izquierdo se manifiesta como "conectado pero sin
+    // pulsaciones" tras ~60s; si hay pulsaciones, no hay bloqueo.)
+    if ((conn.buttonPressCount || 0) > 0) {
+      debugLog(`[ZwiftClick] ${side} keep-alive: hay pulsaciones, no se resetea`);
+      return;
+    }
+
+    const sideName = side === "LEFT" ? "izquierdo" : "derecho";
+    debugLog(`[ZwiftClick] ${side} keep-alive reset preventivo (anti-bloqueo ~60s)`);
+    conn.isResetting = true;
+    try {
+      await conn.syncRx.writeValueWithoutResponse(RESET_CMD);
+      debugLog(`[ZwiftClick] ${side} RESET enviado`);
+    } catch (error) {
+      console.warn(`[ZwiftClick] ${side} no se pudo enviar RESET, forzando reconexion:`, error);
+      conn.isResetting = false;
+      try {
+        if (conn.device?.gatt?.connected) conn.device.gatt.disconnect();
+      } catch {}
+      return;
+    }
+
+    // Algunos firmwares desconectan tras RESET; otros no. Damos margen y
+    // re-hacemos handshake. Si gattserverdisconnected ya disparo reconexion,
+    // este bloque no hara dano porque comprobaremos el estado.
+    setTimeout(async () => {
+      const c = connections[side];
+      if (!c || c.userDisconnected) return;
+      if (c.status !== "CONECTADO" || !c.syncRx) return;
+      try {
+        await c.syncRx.writeValueWithoutResponse(RIDEON);
+        c.isResetting = false;
+        c.autoReconnectAttempts = 0;
+        debugLog(`[ZwiftClick] ${side} re-handshake tras RESET OK`);
+        // Reprogramar: si siguen sin llegar pulsaciones, volver a resetear.
+        if ((c.buttonPressCount || 0) === 0) {
+          scheduleKeepAliveReset(side);
+        }
+      } catch (error) {
+        console.warn(`[ZwiftClick] ${side} re-handshake tras RESET fallo:`, error);
+        c.isResetting = false;
+        try {
+          if (c.device?.gatt?.connected) c.device.gatt.disconnect();
+        } catch {}
+      }
+    }, 800);
+  }, KEEP_ALIVE_RESET_MS);
+}
 // Deduplicación entre pucks (ventana 60ms), independiente por lado y botón.
 const recentEvents = new Map(); // "LEFT:PLUS" -> timestamp
 
@@ -661,7 +772,8 @@ function handleButtonPress(side, button) {
   startLongPressTimer(physicalSide, button, longAction, shortAction);
 }
 
-async function connect(side, knownDevice = null) {
+async function connect(side, knownDevice = null, opts = {}) {
+  const { silent = false, isAutoReconnect = false } = opts;
   if (!navigator.bluetooth) {
     showToast("Web Bluetooth no está disponible en este navegador.", "error");
     return false;
@@ -679,12 +791,20 @@ async function connect(side, knownDevice = null) {
     return true;
   }
 
+  // Conexión manual: resetea flags de desconexión/reintentos.
+  if (!isAutoReconnect) {
+    conn.userDisconnected = false;
+    conn.autoReconnectAttempts = 0;
+  }
+  clearAutoReconnectTimer(side);
+
   // Cada conexión vuelve a avisar de batería baja si corresponde.
   conn.batteryWarned10 = false;
   conn.batteryWarned5 = false;
+  conn.isResetting = false;
   isConnecting[side] = true;
   conn.status = "CONECTANDO";
-  updateStatus(side, "CONECTANDO...");
+  updateStatus(side, isAutoReconnect ? "RECONECTANDO..." : "CONECTANDO...");
   window.syncZwiftClickHudStatus?.();
   try {
     // Un solo requestDevice: reintentar consume el user gesture y provoca
@@ -723,25 +843,69 @@ async function connect(side, knownDevice = null) {
       localStorage.setItem(`rodilloint_lastZwiftClick_${side}_id`, device.id || "");
     } catch {}
     debugLog(`[ZwiftClick] ${side} dispositivo: ${device.name || "sin nombre"} (${device.id})`);
-    device.addEventListener("gattserverdisconnected", () => {
+    if (conn._onDisconnected) {
+      try { device.removeEventListener("gattserverdisconnected", conn._onDisconnected); } catch (e) {}
+    }
+    const onDisconnected = () => {
       clearUnlockHintTimer(side);
+      clearKeepAliveResetTimer(side);
       if (conn.heartbeatTimer) {
         clearInterval(conn.heartbeatTimer);
         conn.heartbeatTimer = null;
       }
       stopAllHolds();
+      const wasResetting = conn.isResetting;
+      const shouldAutoReconnect = !conn.userDisconnected && !!conn.device && conn.autoReconnectAttempts < MAX_AUTO_RECONNECTS;
       conn.status = "DESCONECTADO";
-      conn.device = null;
       conn.server = null;
       conn.asyncChar = null;
       conn.syncRx = null;
       conn.pressed = new Set();
       conn.pressedSince = new Map();
+      conn.isResetting = false;
       updateStatus(side, "DESCONECTADO");
       updateBattery(side, null);
-      showToast(`Zwift Click ${side === "LEFT" ? "izquierdo" : "derecho"} desconectado.`, "warning");
       window.syncZwiftClickHudStatus?.();
-    });
+
+      if (shouldAutoReconnect) {
+        conn.autoReconnectAttempts = (conn.autoReconnectAttempts || 0) + 1;
+        const sideName = side === "LEFT" ? "izquierdo" : "derecho";
+        const delay = wasResetting ? RECONNECT_DELAY_MS : 2500;
+        debugLog(`[ZwiftClick] ${side} desconectado (reset=${wasResetting}), reintento ${conn.autoReconnectAttempts}/${MAX_AUTO_RECONNECTS} en ${delay}ms`);
+        updateStatus(side, "RECONECTANDO...");
+        window.syncZwiftClickHudStatus?.();
+        clearAutoReconnectTimer(side);
+        conn.autoReconnectTimer = setTimeout(async () => {
+          conn.autoReconnectTimer = null;
+          if (conn.userDisconnected || !conn.device) return;
+          try {
+            const ok = await connect(side, conn.device, { silent: wasResetting, isAutoReconnect: true });
+            if (!ok && !conn.userDisconnected && conn.autoReconnectAttempts < MAX_AUTO_RECONNECTS) {
+              // Reintentar una vez mas con backoff simple.
+              clearAutoReconnectTimer(side);
+              conn.autoReconnectTimer = setTimeout(() => {
+                conn.autoReconnectTimer = null;
+                if (!conn.userDisconnected && conn.device) {
+                  connect(side, conn.device, { silent: true, isAutoReconnect: true }).catch(() => {});
+                }
+              }, 3000);
+            }
+          } catch (e) {
+            console.warn(`[ZwiftClick] ${side} auto-reconexion fallo:`, e);
+          }
+        }, delay);
+      } else {
+        const sideName = side === "LEFT" ? "izquierdo" : "derecho";
+        showToast(`Zwift Click ${sideName} desconectado.`, "warning");
+        // Si el usuario no lo desconecto manualmente, dejamos el device para
+        // permitir reconexion manual rapida, pero limpiamos estado.
+        if (conn.userDisconnected) {
+          conn.device = null;
+        }
+      }
+    };
+    conn._onDisconnected = onDisconnected;
+    device.addEventListener("gattserverdisconnected", onDisconnected);
 
     const server = await Promise.race([
       device.gatt.connect(),
@@ -925,42 +1089,55 @@ async function connect(side, knownDevice = null) {
     }, HEARTBEAT_INTERVAL_MS);
 
     // Intentar identificar el lado del mando si no está identificado aún.
-    setTimeout(() => {
-      // Si ya tenemos el ID de este dispositivo mapeado a un lado, no volvemos a preguntar.
-      if (conn.device?.id && deviceSideMap[conn.device.id]) {
-        debugLog("[ZwiftClick]", side, "lado ya identificado como", deviceSideMap[conn.device.id]);
-        return;
-      }
-      // Si ya identificamos ambos lados, no hacemos nada.
-      if (Object.values(deviceSideMap).filter(v => v).length >= 2) return;
+    if (!isAutoReconnect) {
+      setTimeout(() => {
+        // Si ya tenemos el ID de este dispositivo mapeado a un lado, no volvemos a preguntar.
+        if (conn.device?.id && deviceSideMap[conn.device.id]) {
+          debugLog("[ZwiftClick]", side, "lado ya identificado como", deviceSideMap[conn.device.id]);
+          return;
+        }
+        // Si ya identificamos ambos lados, no hacemos nada.
+        if (Object.values(deviceSideMap).filter(v => v).length >= 2) return;
 
-      // Solicitamos al usuario que pulse un botón para identificar el mando.
-      showToast(
-        "Pulsa un botón en el mando Zwift Click para identificarlo automáticamente.\n" +
-        "(Flechas = Izquierda, PLUS/A/B/Y/Z = Derecha)",
-        "info",
-        10000,
-      );
-    }, 3000);
+        // Solicitamos al usuario que pulse un botón para identificar el mando.
+        showToast(
+          "Pulsa un botón en el mando Zwift Click para identificarlo automáticamente.\n" +
+          "(Flechas = Izquierda, PLUS/A/B/Y/Z = Derecha)",
+          "info",
+          10000,
+        );
+      }, 3000);
+    }
 
     updateStatus(side, "CONECTADO");
     scheduleUnlockHint(side);
+    // Solo el puck izquierdo sufre el bloqueo de ~60s sin desbloqueo Zwift.
+    // El derecho no se bloquea, asi que no lo reiniciamos para evitar cortes.
+    if (side === "LEFT") {
+      scheduleKeepAliveReset(side);
+    }
+    conn.autoReconnectAttempts = 0;
     const sideName = side === "LEFT" ? "izquierdo" : "derecho";
-    showToast(`Zwift Click ${sideName} conectado: ${device.name || "dispositivo"}`, "success");
+    if (!silent) {
+      showToast(`Zwift Click ${sideName} conectado: ${device.name || "dispositivo"}`, "success");
+    } else {
+      debugLog(`[ZwiftClick] ${side} reconectado silenciosamente`);
+    }
     window.syncZwiftClickHudStatus?.();
     return true;
   } catch (error) {
     console.error(`[ZwiftClick] Error conectando ${side}:`, error);
-    if (conn) { conn.status = "DESCONECTADO"; }
+    if (conn) { conn.status = "DESCONECTADO"; conn.isResetting = false; }
     clearUnlockHintTimer(side);
+    clearKeepAliveResetTimer(side);
     stopAllHolds();
     updateStatus(side, "DESCONECTADO");
     window.syncZwiftClickHudStatus?.();
     const sideName = side === "LEFT" ? "izquierdo" : "derecho";
     if (error && error.name === "NotFoundError" && String(error.message||"").includes("cancelled")) {
-      showToast(`Conexión cancelada para Zwift Click ${sideName}.`, "info");
+      if (!silent) showToast(`Conexión cancelada para Zwift Click ${sideName}.`, "info");
     } else {
-      showToast(`No se pudo conectar Zwift Click ${sideName}: ${error?.message || error}`, "error");
+      if (!silent) showToast(`No se pudo conectar Zwift Click ${sideName}: ${error?.message || error}`, "error");
     }
     return false;
   } finally {
@@ -971,7 +1148,10 @@ async function connect(side, knownDevice = null) {
 function disconnect(side) {
   const conn = connections[side];
   if (!conn) return;
+  conn.userDisconnected = true;
   clearUnlockHintTimer(side);
+  clearKeepAliveResetTimer(side);
+  clearAutoReconnectTimer(side);
   if (conn.heartbeatTimer) {
     clearInterval(conn.heartbeatTimer);
     conn.heartbeatTimer = null;
@@ -988,6 +1168,10 @@ function disconnect(side) {
     conn._onSyncTxChange = null;
   }
 
+  if (conn.device && conn._onDisconnected) {
+    try { conn.device.removeEventListener("gattserverdisconnected", conn._onDisconnected); } catch (e) {}
+    conn._onDisconnected = null;
+  }
   if (conn.device && conn.device.gatt && conn.device.gatt.connected) {
     try { conn.device.gatt.disconnect(); } catch (e) {}
   }
