@@ -7,7 +7,7 @@
  */
 
 const ABACUS_BASE = "https://abacus.jasoncameron.dev";
-const NAMESPACE = "estimprog-del.github.io";
+const NAMESPACE = "estimprog-del.github.io"; // se conserva el namespace antiguo para no perder el histórico
 const COUNTER_KEY = "visits";
 const SESSION_FLAG = "rodilloint_visit_counted";
 const CONTAINER_ELEMENT_ID = "visit-counter";
