@@ -1467,7 +1467,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     await DbManager.initDb();
     await recoverTelemetryBackup();
     await loadProfilesGrid();
-    await checkPendingSessions();
 
     state.telemetryBackupInterval = setInterval(() => {
       if (state.isSessionActive && state.currentSessionId) {
@@ -1497,6 +1496,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       const user = await DbManager.getUserById(savedUserId);
       if (user) selectUser(user);
     }
+    // Debe ejecutarse después de resolver el perfil activo desde IndexedDB.
+    await checkPendingSessions();
   } catch (e) {
     console.error("Failed to init IndexedDB", e);
     const container = document.getElementById("users-grid-container");
@@ -3070,7 +3071,6 @@ function startTimerInterval() {
           userWeight: state.currentUser ? state.currentUser.weight : 75.0,
           currentSpeedKph: state.currentSpeed,
           dtSeconds: 1.0,
-          descentThreshold: state.descentSimThreshold,
         });
 
         const descentThreshold = Number(state.descentSimThreshold);
@@ -3145,7 +3145,6 @@ function startTimerInterval() {
           userWeight: state.currentUser ? state.currentUser.weight : 75.0,
           currentSpeedKph: state.currentSpeed,
           dtSeconds: 1.0,
-          descentThreshold: state.descentSimThreshold,
         });
         setElText("metrics-speed", state.currentSpeed.toFixed(1));
         logPhysicsDebug(state.currentMode);

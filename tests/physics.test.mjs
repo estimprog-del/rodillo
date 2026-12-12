@@ -112,6 +112,22 @@ test("un cambio brusco de pendiente en descenso no dispara la velocidad", () => 
   );
 });
 
+test("una bajada suave con pico de potencia no salta la velocidad", () => {
+  // Antes solo se integraba con inercia por debajo del umbral de descenso (-3%);
+  // en la banda -2..-3% un pico de potencia movia la velocidad 10-16 km/h en 1 s.
+  const current = 30.7;
+  const speed = calculatePhysicsSpeedKph({
+    powerWatts: 362,
+    realSlopePercent: -2.72,
+    currentSpeedKph: current,
+    userWeight: 120,
+  });
+  assert.ok(
+    speed - current < 3,
+    `la inercia deberia limitar el salto en -2.7%, ${current} -> ${speed}`,
+  );
+});
+
 test("en descenso el equilibrio no depende de la velocidad de partida", () => {
   const params = {
     powerWatts: 120,

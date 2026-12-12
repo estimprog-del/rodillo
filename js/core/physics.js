@@ -180,11 +180,11 @@ export function calculateDescentTerminalSpeed(slope, userWeight = 75.0) {
  * Calcula la velocidad (km/h) combinando la fisica de pedal (potencia + pendiente real)
  * y el frenado por gravedad (freewheeling) en descensos.
  *
- * - Descenso (slope < descentThreshold): integra la ecuacion de movimiento con
+ * - Pendiente negativa (slope < 0): integra la ecuacion de movimiento con
  *   inercia (gravedad a favor, rodadura y aerodinamica en contra, pedaleo como
  *   potencia/velocidad). La masa limita la aceleracion, asi que la velocidad no
  *   salta decenas de km/h en un segundo ni supera el equilibrio fisico.
- * - Plano/subida (slope >= descentThreshold): resuelve P = v * (fGravity + fRolling + drag)
+ * - Plano/subida (slope >= 0): resuelve P = v * (fGravity + fRolling + drag)
  *   con Newton-Raphson (8 iteraciones), aplicando desaceleracion por inercia si powerWatts = 0
  *   y partiendo de la velocidad actual para evitar saltos bruscos de 0 a 40 km/h.
  *
@@ -194,7 +194,6 @@ export function calculateDescentTerminalSpeed(slope, userWeight = 75.0) {
  * @param {number} [params.userWeight=75.0] - Peso del ciclista en kg.
  * @param {number} [params.currentSpeedKph=0] - Velocidad actual para suavizado/coasting.
  * @param {number} [params.dtSeconds=1.0] - Paso de integracion en segundos.
- * @param {number} [params.descentThreshold=-3] - Pendiente umbral para considerar descenso.
  * @returns {number} Velocidad calculada en km/h.
  */
 export function calculatePhysicsSpeedKph({
@@ -203,16 +202,12 @@ export function calculatePhysicsSpeedKph({
   userWeight = 75.0,
   currentSpeedKph = 0,
   dtSeconds = 1.0,
-  descentThreshold = -3,
 } = {}) {
   const power = Number.isFinite(Number(powerWatts)) ? Number(powerWatts) : 0;
   const slopePercent = Number.isFinite(Number(realSlopePercent))
     ? Number(realSlopePercent)
     : 0;
   const userW = Number.isFinite(Number(userWeight)) ? Number(userWeight) : 75.0;
-  const threshold = Number.isFinite(Number(descentThreshold))
-    ? Number(descentThreshold)
-    : -3;
   const dt = Number.isFinite(Number(dtSeconds)) && Number(dtSeconds) > 0
     ? Number(dtSeconds)
     : 1.0;
@@ -226,17 +221,18 @@ export function calculatePhysicsSpeedKph({
   const maxSpeedMps = 22.2;
   const slopeDecimal = slopePercent / 100;
 
-  const isDescent = slopePercent < threshold;
+  // Cualquier pendiente negativa usa inercia: el umbral de descenso es para la
+  // simulacion de freewheeling/auto-pausa de la app, no para el modelo de velocidad.
+  const isDownhill = slopePercent < 0;
   const currentSpeedMps = (Number(currentSpeedKph) || 0) / 3.6;
 
-  const rollingGravityFactor =
-    totalMass * g * Math.max(-0.08, slopeDecimal + Crr);
+  const rollingGravityFactor = totalMass * g * (slopeDecimal + Crr);
 
   const solveEquilibrium = (pWatts) => {
     // Newton-Raphson con salvaguarda de biseccion:
     // P = 0.5*CdA*rho*v^3 + rollingGravityFactor*v
-    // En descenso rollingGravityFactor es negativo y Newton puede divergir a
-    // valores negativos desde velocidades bajas; la biseccion garantiza convergencia.
+    // Solo se usa con pendiente no negativa (funcion monotona creciente); la
+    // biseccion se mantiene por robustez ante velocidades iniciales extremas.
     const dragK = 0.5 * CdA * rho;
     const f = (v) => dragK * Math.pow(v, 3) + rollingGravityFactor * v - pWatts;
     let lo = 0;
@@ -271,7 +267,7 @@ export function calculatePhysicsSpeedKph({
     return currentSpeedMps + (vEquilibriumMps - currentSpeedMps) * blend;
   };
 
-  if (isDescent) {
+  if (isDownhill) {
     // Integracion inercial: la masa limita la aceleracion. Sin esto la
     // velocidad saltaba 10-20 km/h en un segundo al entrar en una bajada
     // (imposible en una bicicleta real) y podia quedar por encima del
